@@ -1,0 +1,21 @@
+{# One found-item glass card (home page + Found Items tab). Expects `item`. #}
+{% from "_macros.html" import icon, item_photo %}
+<article class="glass item-card hover-lift {{ 'is-returned' if item.is_returned }}">
+  <a href="{{ url_for('item_detail', item_id=item.id) }}" class="item-photo" tabindex="-1" aria-hidden="true">
+    {{ item_photo(item) }}
+    {% if item.is_returned %}
+      <span class="badge badge-returned">Returned ✓</span>
+    {% elif item.is_new %}
+      <span class="badge badge-new">NEW</span>
+    {% endif %}
+  </a>
+  <div class="item-body">
+    <p class="item-category">{{ icon(item.category_info.icon) }} {{ item.category_info.name }}</p>
+    <h3 class="item-name">{{ item.item_name }}</h3>
+    <p class="item-meta">{{ icon("map-pin") }} <span>{{ item.location_found }}</span></p>
+    <p class="item-meta">{{ icon("calendar") }} <span>{{ item.date_found | nice_date }}</span></p>
+    <a href="{{ url_for('item_detail', item_id=item.id) }}" class="btn btn-primary btn-block btn-sm">
+      View Details {{ icon("arrow-right", "arrow") }}
+    </a>
+  </div>
+</article>

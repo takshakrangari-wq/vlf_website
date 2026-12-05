@@ -1,0 +1,9 @@
+venv/
+__pycache__/
+*.pyc
+vlf.db
+static/uploads/*
+!static/uploads/.gitkeep
+.env
+vlf_deploy.zip
+.DS_Store

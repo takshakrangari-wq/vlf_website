@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, icon_tile %}
+
+{% block title %}Thank you! – VLF{% endblock %}
+
+{% block content %}
+<section class="card success-card">
+  {{ icon_tile("circle-check-big", "lg", round=true) }}
+  <h1>Thank you, {{ current_user.first_name }}!</h1>
+  <p>Your found item <strong>“{{ item.item_name }}”</strong> is now listed on VLF.
+     The owner can find it and contact you.</p>
+
+  <div class="info-box">
+    {{ icon("lightbulb") }}
+    <div>
+      <strong>When the owner collects it</strong>
+      <p>Open the item page (or your profile) and tap <em>Mark as Returned</em>.
+         Only you can do this, because you uploaded it.</p>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <a href="{{ url_for('item_detail', item_id=item.id) }}" class="btn btn-primary btn-lg">View your item {{ icon("arrow-right", "arrow") }}</a>
+    <a href="{{ url_for('choose_category', mode='found') }}" class="btn btn-glass btn-lg">Upload another</a>
+  </div>
+  <p class="small mt">Item link: <a href="{{ url_for('item_detail', item_id=item.id, _external=True) }}">{{ url_for('item_detail', item_id=item.id, _external=True) }}</a></p>
+</section>
+{% endblock %}

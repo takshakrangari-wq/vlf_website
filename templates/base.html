@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1A1A1A">
+  <title>{% block title %}VLF – Vishwakarma Lost & Found{% endblock %}</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/placeholder.svg') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+{# The photo background + dark overlay are drawn by body::before / body::after
+   in style.css. The home page adds class="home" for a lighter overlay. #}
+<body class="{% block body_class %}{% endblock %}">
+
+  <!-- ===== Navbar (dark glass, sticky) ===== -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="{{ url_for('index') }}" class="brand" aria-label="VLF home">
+        <span class="brand-logo">VLF</span>
+        <span class="brand-text">Vishwakarma<br>Lost &amp; Found</span>
+      </a>
+
+      {% set endpoint = request.endpoint or '' %}
+      {% set mode = (request.view_args or {}).get('mode') %}
+      <nav class="nav-links" aria-label="Main">
+        <a href="{{ url_for('index') }}" class="{{ 'active' if endpoint == 'index' }}" aria-label="Home">
+          <i data-lucide="house"></i><span class="nav-label">Home</span>
+        </a>
+        <a href="{{ url_for('choose_category', mode='lost') }}"
+           class="{{ 'active' if endpoint in ('browse', 'item_detail', 'lost_detail', 'report_lost') or mode == 'lost' }}">
+          Find<span class="nav-long">Lost</span>
+        </a>
+        <a href="{{ url_for('choose_category', mode='found') }}"
+           class="nav-cta {{ 'active' if endpoint in ('upload', 'upload_success') or mode == 'found' }}">
+          <i data-lucide="upload"></i>Upload<span class="nav-long">Found</span>
+        </a>
+        {% if current_user.is_authenticated %}
+          <a href="{{ url_for('profile') }}" class="{{ 'active' if endpoint in ('profile', 'edit_profile') }}" title="My profile" aria-label="My profile">
+            <span class="mini-avatar">{{ current_user.initials }}</span><span class="nav-label">Profile</span>
+          </a>
+          <a href="{{ url_for('logout') }}" title="Log out" aria-label="Log out">
+            <i data-lucide="log-out"></i><span class="nav-long">Logout</span>
+          </a>
+        {% else %}
+          <a href="{{ url_for('login', next=request.full_path if endpoint not in ('login', 'register', 'index') else None) }}"
+             class="{{ 'active' if endpoint in ('login', 'register') }}">
+            <i data-lucide="log-in"></i>Login
+          </a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <!-- ===== Flash messages as glass toasts ===== -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="toasts" aria-live="polite">
+        {% for category, message in messages %}
+          {% set toast_icon = {'success': 'circle-check-big', 'error': 'triangle-alert'}.get(category, 'info') %}
+          <div class="toast toast-{{ category }}" role="alert">
+            <i data-lucide="{{ toast_icon }}" class="toast-icon"></i>
+            <span class="toast-text">{{ message }}</span>
+            <button type="button" class="toast-close" aria-label="Close"><i data-lucide="x"></i></button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <main class="container main">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- ===== Footer ===== -->
+  <footer class="footer">
+    <div class="container">
+      <p><strong>VLF</strong> · Vishwakarma Lost &amp; Found</p>
+      <p>Made by students, for students · © {{ current_year }}</p>
+    </div>
+  </footer>
+
+  <!-- ===== Glass confirmation modal (asks "Are you sure?" before returned/recovered buttons) ===== -->
+  <div class="modal" id="confirm-modal" hidden role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="glass modal-box">
+      <span class="icon-tile round"><i data-lucide="circle-help"></i></span>
+      <h2 id="confirm-title">Are you sure?</h2>
+      <p id="confirm-text"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-glass" data-modal-cancel>Cancel</button>
+        <button type="button" class="btn btn-primary" data-modal-ok>Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lucide icons (turns every <i data-lucide="name"> into an SVG icon) -->
+  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  <!-- Cursor + scroll effects (desktop cursor effects are skipped on phones
+       and everything is skipped with "reduce motion") -->
+  <script src="{{ url_for('static', filename='js/motion.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

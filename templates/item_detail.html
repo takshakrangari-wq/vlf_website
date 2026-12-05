@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, icon_tile, item_photo, confirm_button with context %}
+
+{% block title %}{{ item.item_name }} – VLF{% endblock %}
+
+{% set is_owner = current_user.is_authenticated and current_user.id == item.user_id %}
+
+{% block content %}
+<a href="{{ url_for('browse', category=item.category) }}" class="back-link">{{ icon("chevron-left") }} Back to {{ item.category_info.name }}</a>
+
+<article class="detail {{ 'is-returned' if item.is_returned }}">
+  <!-- ===== Large photo ===== -->
+  <div class="glass detail-photo">
+    {{ item_photo(item, "lg") }}
+    {% if not item.image_filename %}<span class="small">No photo was added</span>{% endif %}
+  </div>
+
+  <div>
+    <!-- ===== Item details ===== -->
+    <div class="glass detail-info">
+      <div class="badge-row">
+        {% if item.is_returned %}
+          <span class="badge badge-returned lg">Returned ✓</span>
+        {% else %}
+          <span class="badge badge-available lg">Available</span>
+        {% endif %}
+        {% if item.is_new and not item.is_returned %}<span class="badge badge-new lg">NEW</span>{% endif %}
+        {% if is_owner %}<span class="badge badge-mine lg">You uploaded this</span>{% endif %}
+      </div>
+      <h1 class="detail-title">{{ item.item_name }}</h1>
+      <p class="item-category">{{ icon(item.category_info.icon) }} {{ item.category_info.name }}</p>
+      <p class="detail-description">{{ item.description }}</p>
+
+      <dl class="facts">
+        <div><dt>{{ icon("map-pin") }} Found at</dt><dd>{{ item.location_found }}</dd></div>
+        <div><dt>{{ icon("calendar") }} Date found</dt><dd>{{ item.date_found | nice_date }}</dd></div>
+        <div><dt>{{ icon("clock") }} Listed on</dt><dd>{{ item.created_at | nice_date }}</dd></div>
+        {% if item.is_returned %}
+          <div><dt>{{ icon("circle-check") }} Returned on</dt><dd>{{ item.returned_at | nice_date }}</dd></div>
+        {% endif %}
+      </dl>
+    </div>
+
+    <!-- ===== Finder contact (logged-in users only) ===== -->
+    <section class="glass contact-panel">
+      <h2>Found by</h2>
+      {% if current_user.is_authenticated %}
+        <div class="contact-person">
+          {{ icon_tile("user", "sm", round=true) }}
+          <div>
+            <p class="contact-name">{{ item.finder.full_name }}</p>
+            <span class="small">{{ item.finder.branch | branch_label }} · Division {{ item.finder.division }}</span>
+          </div>
+        </div>
+        <p class="contact-phone">{{ icon("phone") }} +91 {{ item.finder.phone[:5] }} {{ item.finder.phone[5:] }}</p>
+        {% if not item.is_returned and not is_owner %}
+          <div class="btn-row">
+            <a href="tel:+91{{ item.finder.phone }}" class="btn btn-primary">{{ icon("phone") }} Call</a>
+            <a href="{{ whatsapp_url }}" class="btn btn-whatsapp" target="_blank" rel="noopener">{{ icon("message-circle") }} WhatsApp</a>
+          </div>
+          <p class="small">Tip: describe something only the owner would know (a sticker, the lock-screen, what's inside) so the finder knows it's really yours.</p>
+        {% elif item.is_returned %}
+          <p class="small mt-sm">This item has already been returned to its owner. 🎉</p>
+        {% endif %}
+      {% else %}
+        <div class="locked-box">
+          {{ icon_tile("lock", "sm", round=true) }}
+          <p>Log in to see the finder's name and phone number.</p>
+          <a href="{{ url_for('login', next=request.path) }}" class="btn btn-primary btn-block">{{ icon("log-in") }} Log in to contact finder</a>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+</article>
+
+<!-- ===== Mark as returned: ONLY the uploader sees this (the server checks too) ===== -->
+{% if is_owner %}
+  <section class="card owner-card" id="return">
+    {% if item.is_returned %}
+      <h2>Returned ✓</h2>
+      <p>You marked this as returned on {{ item.returned_at | nice_date }}. Thank you for helping!</p>
+    {% else %}
+      <h2>Has the owner collected it?</h2>
+      <p>Once you've handed it back, mark it as returned so it disappears from the search results.</p>
+      {{ confirm_button(url_for('mark_returned', item_id=item.id), "Mark as Returned",
+                        "Mark “" ~ item.item_name ~ "” as returned? This can't be undone.") }}
+    {% endif %}
+  </section>
+{% endif %}
+{% endblock %}

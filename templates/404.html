@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, icon_tile %}
+
+{% block title %}{{ title or 'Page not found' }} – VLF{% endblock %}
+
+{% block content %}
+<section class="card error-card">
+  <div class="error-code">{{ code or 404 }}</div>
+  <h1>{{ title or 'Page not found' }}</h1>
+  <p>{{ message or "This page seems to be lost too." }}</p>
+  <div class="btn-row">
+    <a href="{{ url_for('index') }}" class="btn btn-primary btn-lg">{{ icon("house") }} Go to Home</a>
+    <a href="{{ url_for('browse') }}" class="btn btn-glass btn-lg">{{ icon("search") }} Browse found items</a>
+  </div>
+</section>
+{% endblock %}

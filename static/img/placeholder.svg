@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <!-- Fallback picture used when an uploaded photo can't be loaded (also the site icon) -->
+  <rect width="120" height="120" rx="26" fill="#1A1A1A"/>
+  <!-- suitcase, like the one on the sign -->
+  <rect x="28" y="42" width="64" height="46" rx="6" fill="none" stroke="#FFD400" stroke-width="6"/>
+  <path d="M48 42 V34 a4 4 0 0 1 4 -4 h16 a4 4 0 0 1 4 4 V42" fill="none" stroke="#FFD400" stroke-width="6"/>
+  <text x="60" y="76" text-anchor="middle" font-family="Arial, sans-serif" font-size="26" font-weight="700" fill="#FFD400">?</text>
+</svg>

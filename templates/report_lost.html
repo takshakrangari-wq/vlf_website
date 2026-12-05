@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field, photo_picker, icon, icon_tile %}
+
+{% block title %}Report a Lost Item – VLF{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <a href="{{ url_for('browse', tab='lost') }}" class="back-link">{{ icon("chevron-left") }} Lost reports</a>
+  <div class="title-with-icon">
+    {{ icon_tile("megaphone", "sm") }}
+    <h1>Report a Lost Item</h1>
+  </div>
+  <p>Describe what you lost. Students who find it can see your report and contact you.</p>
+</section>
+
+<form method="post" enctype="multipart/form-data" class="card form-card" novalidate>
+  {{ form.hidden_tag() }}
+
+  <h2 class="form-section">{{ icon("search") }} About the item</h2>
+  {{ field(form.item_name, required=true) }}
+  {{ field(form.category) }}
+  {{ field(form.description, hint="Colour, brand, stickers, what's inside — details only the owner would know help most.", required=true) }}
+  <div class="form-row">
+    {{ field(form.location_lost, required=true) }}
+    {{ field(form.date_lost, max=today.isoformat(), required=true) }}
+  </div>
+  {{ photo_picker(form.photo) }}
+
+  <h2 class="form-section">{{ icon("user") }} Finders will contact <span class="note-tag">from your profile</span></h2>
+  <div class="readonly-box">
+    <div><span class="muted">Name</span><strong>{{ current_user.full_name }}</strong></div>
+    <div><span class="muted">Mobile</span><strong>{{ current_user.phone }}</strong></div>
+  </div>
+
+  <button type="submit" class="btn btn-primary btn-block btn-lg">{{ icon("megaphone") }} Report Lost Item</button>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/photo-preview.js') }}"></script>
+{% endblock %}

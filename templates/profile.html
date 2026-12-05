@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, icon_tile, confirm_button with context %}
+
+{% block title %}My Profile – VLF{% endblock %}
+
+{% block content %}
+<!-- ===== Profile card ===== -->
+<section class="card profile-card">
+  <div class="avatar" aria-hidden="true">{{ current_user.initials }}</div>
+  <div class="profile-info">
+    <h1>{{ current_user.full_name }}</h1>
+    <p>PRN {{ current_user.prn }} · {{ current_user.branch | branch_label }} · Division {{ current_user.division }}</p>
+    <ul class="profile-facts">
+      <li>{{ icon("mail") }} {{ current_user.email }}</li>
+      <li>{{ icon("phone") }} +91 {{ current_user.phone }}</li>
+      <li>{{ icon("calendar-days") }} Joined {{ current_user.created_at | nice_date }}</li>
+    </ul>
+  </div>
+  <a href="{{ url_for('edit_profile') }}" class="btn btn-glass">{{ icon("pencil") }} Edit Profile</a>
+</section>
+
+<!-- ===== Stats (counted from the database every time) ===== -->
+<section class="stat-grid">
+  <div class="glass stat-card hover-lift">
+    {{ icon_tile("package") }}
+    <span class="stat-number" data-count="{{ stats.found }}">{{ stats.found }}</span>
+    <span class="stat-label">Items Found</span>
+  </div>
+  <div class="glass stat-card hover-lift">
+    {{ icon_tile("circle-check-big") }}
+    <span class="stat-number" data-count="{{ stats.returned }}">{{ stats.returned }}</span>
+    <span class="stat-label">Items Returned</span>
+  </div>
+  <div class="glass stat-card hover-lift">
+    {{ icon_tile("search") }}
+    <span class="stat-number" data-count="{{ stats.lost }}">{{ stats.lost }}</span>
+    <span class="stat-label">Items Lost</span>
+    <span class="stat-sub">{{ stats.recovered }} recovered</span>
+  </div>
+</section>
+
+<p class="glass progress-line">
+  {% if stats.returned == 1 %}
+    {{ icon("party-popper", "ico-yellow") }} You've helped return <strong>1 item</strong> to its owner 🎉
+  {% elif stats.returned > 1 %}
+    {{ icon("party-popper", "ico-yellow") }} You've helped return <strong>{{ stats.returned }} items</strong> to their owners 🎉
+  {% elif stats.found > 0 %}
+    {{ icon("heart", "ico-yellow") }} Your found items are waiting for their owners. Thanks for being awesome!
+  {% else %}
+    {{ icon("sparkles", "ico-yellow") }} Found something on campus? <a class="link" href="{{ url_for('choose_category', mode='found') }}">Upload it</a> and help a classmate
+  {% endif %}
+</p>
+
+{% if stats.found == 0 and stats.lost == 0 %}
+  <!-- ===== Brand-new account: nothing found or lost yet ===== -->
+  <section class="glass empty-state welcome-empty">
+    {{ icon_tile("sparkles", round=true) }}
+    <p><strong>You haven't found or lost anything yet</strong></p>
+    <p class="small">When you do, everything you post will show up here.</p>
+    <div class="btn-row center-row">
+      <a href="{{ url_for('choose_category', mode='found') }}" class="btn btn-primary">{{ icon("package-plus") }} Upload a Found Item</a>
+      <a href="{{ url_for('report_lost') }}" class="btn btn-glass">{{ icon("megaphone") }} Report a Lost Item</a>
+    </div>
+  </section>
+{% else %}
+<!-- ===== Tabs (active one in Signal Yellow) ===== -->
+<nav class="glass tabs" aria-label="My items">
+  <a href="{{ url_for('profile') }}" class="tab {{ 'active' if tab == 'found' }}">{{ icon("package") }} My Found<span class="nav-long">Items</span> ({{ stats.found }})</a>
+  <a href="{{ url_for('profile', tab='lost') }}" class="tab {{ 'active' if tab == 'lost' }}">{{ icon("search") }} My Lost<span class="nav-long">Reports</span> ({{ stats.lost }})</a>
+</nav>
+
+{% if tab == 'found' %}
+  {% if found_items %}
+    <ul class="my-list">
+      {% for item in found_items %}
+        <li class="glass my-row {{ 'is-returned' if item.is_returned }}">
+          {% if item.image_filename %}
+            <a href="{{ url_for('item_detail', item_id=item.id) }}" class="my-thumb">
+              <img src="{{ url_for('static', filename='uploads/' ~ item.image_filename) }}" alt="">
+            </a>
+          {% else %}
+            <a href="{{ url_for('item_detail', item_id=item.id) }}" class="my-thumb icon-tile" aria-hidden="true" tabindex="-1">{{ icon(item.category_info.icon) }}</a>
+          {% endif %}
+          <div class="my-text">
+            <a href="{{ url_for('item_detail', item_id=item.id) }}" class="my-title">{{ item.item_name }}</a>
+            <span class="small">{{ item.location_found }} · {{ item.date_found | nice_date }}</span>
+            {% if item.is_returned %}
+              <span class="badge badge-returned">Returned ✓</span>
+            {% else %}
+              <span class="badge badge-available">Available</span>
+            {% endif %}
+          </div>
+          {% if not item.is_returned %}
+            {{ confirm_button(url_for('mark_returned', item_id=item.id), "Mark as Returned",
+                              "Mark “" ~ item.item_name ~ "” as returned? This can't be undone.",
+                              next=url_for('profile'), cls="btn btn-primary btn-sm") }}
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="glass empty-state">
+      {{ icon_tile("package-plus", round=true) }}
+      <p>You haven't uploaded any found items yet.</p>
+      <a href="{{ url_for('choose_category', mode='found') }}" class="btn btn-primary">Upload a Found Item</a>
+    </div>
+  {% endif %}
+{% else %}
+  {% if lost_reports %}
+    <ul class="my-list">
+      {% for report in lost_reports %}
+        <li class="glass my-row {{ 'is-returned' if report.is_recovered }}">
+          {% if report.image_filename %}
+            <a href="{{ url_for('lost_detail', report_id=report.id) }}" class="my-thumb">
+              <img src="{{ url_for('static', filename='uploads/' ~ report.image_filename) }}" alt="">
+            </a>
+          {% else %}
+            <a href="{{ url_for('lost_detail', report_id=report.id) }}" class="my-thumb icon-tile" aria-hidden="true" tabindex="-1">{{ icon(report.category_info.icon) }}</a>
+          {% endif %}
+          <div class="my-text">
+            <a href="{{ url_for('lost_detail', report_id=report.id) }}" class="my-title">{{ report.item_name }}</a>
+            <span class="small">{{ report.location_lost }} · {{ report.date_lost | nice_date }}</span>
+            {% if report.is_recovered %}
+              <span class="badge badge-returned">Recovered ✓</span>
+            {% else %}
+              <span class="badge badge-lost">Still searching</span>
+            {% endif %}
+          </div>
+          {% if not report.is_recovered %}
+            {{ confirm_button(url_for('mark_recovered', report_id=report.id), "Mark as Recovered",
+                              "Mark “" ~ report.item_name ~ "” as recovered? This can't be undone.",
+                              next=url_for('profile', tab='lost'), cls="btn btn-primary btn-sm") }}
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="glass empty-state">
+      {{ icon_tile("search", round=true) }}
+      <p>You haven't reported any lost items. Hope it stays that way!</p>
+      <a href="{{ url_for('report_lost') }}" class="btn btn-glass">Report a Lost Item</a>
+    </div>
+  {% endif %}
+{% endif %}
+{% endif %}{# end: brand-new account #}
+{% endblock %}

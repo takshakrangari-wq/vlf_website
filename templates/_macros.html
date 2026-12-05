@@ -1,0 +1,62 @@
+{# Reusable bits of HTML. Import with:
+     {% from "_macros.html" import field, icon %}
+   (confirm_button needs `with context` because it uses confirm_form) #}
+
+{# A Lucide icon. Example: {{ icon("map-pin") }} #}
+{% macro icon(name, cls="") -%}
+  <i data-lucide="{{ name }}" {% if cls %}class="{{ cls }}"{% endif %} aria-hidden="true"></i>
+{%- endmacro %}
+
+{# An icon inside a glass tile. size: "", "sm" or "lg" #}
+{% macro icon_tile(name, size="", round=false) -%}
+  <span class="icon-tile {{ size }} {{ 'round' if round }}">{{ icon(name) }}</span>
+{%- endmacro %}
+
+{# One form field: label + input + hint + error messages #}
+{% macro field(f, hint=None) %}
+  <div class="form-group {{ 'has-error' if f.errors }}">
+    {{ f.label(class="form-label") }}
+    {{ f(class="form-control", **kwargs) }}
+    {% if hint %}<small class="hint">{{ hint }}</small>{% endif %}
+    {% for error in f.errors %}<small class="error-text">{{ error }}</small>{% endfor %}
+  </div>
+{% endmacro %}
+
+{# A small POST form with one button. The glass modal (static/js/app.js)
+   asks "Are you sure?" before it is sent. Used for "Mark as Returned/Recovered". #}
+{% macro confirm_button(action, label, question, next=None, cls="btn btn-primary") %}
+  <form method="post" action="{{ action }}" class="inline-form" data-confirm="{{ question }}">
+    {{ confirm_form.hidden_tag() }}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    <button type="submit" class="{{ cls }}">{{ icon("circle-check") }} {{ label }}</button>
+  </form>
+{% endmacro %}
+
+{# Photo picker with live preview (the JS is in static/js/photo-preview.js) #}
+{% macro photo_picker(f) %}
+  <div class="form-group {{ 'has-error' if f.errors }}">
+    {{ f.label(class="form-label") }}
+    <label class="photo-drop" for="photo">
+      <img id="photo-preview" alt="Preview of the selected photo" hidden>
+      <span id="photo-prompt" class="photo-prompt">
+        {{ icon_tile("camera", "sm", round=true) }}
+        <span>Tap to take or choose a photo</span>
+        <small class="hint">JPG, PNG or WEBP · max 5 MB</small>
+      </span>
+    </label>
+    {{ f(id="photo", class="visually-hidden", accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp") }}
+    <small id="photo-client-error" class="error-text" hidden></small>
+    {% for error in f.errors %}<small class="error-text">{{ error }}</small>{% endfor %}
+  </div>
+{% endmacro %}
+
+{# Photo for a card / detail page, or a yellow category icon if there's no photo #}
+{% macro item_photo(record, size="") -%}
+  {% if record.image_filename %}
+    <img src="{{ url_for('static', filename='uploads/' ~ record.image_filename) }}"
+         alt="Photo of {{ record.item_name }}" loading="lazy"
+         onerror="this.onerror=null;this.src='{{ url_for('static', filename='img/placeholder.svg') }}'">
+  {% else %}
+    {{ icon_tile(record.category_info.icon, size) }}
+  {% endif %}
+{%- endmacro %}
