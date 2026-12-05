@@ -45,7 +45,9 @@ python seed.py --reset --demo   # wipe, then add the demo data
 
 `--reset` asks you to type `RESET` first. `--demo` adds 3 users, 10 found items
 (3 returned) and 4 lost reports (1 recovered). Demo users already have their own
-password, **vlfdemo123**:
+password. `seed.py` **prints it** when it adds the data: it is random each time,
+or set `VLF_DEMO_PASSWORD` (8+ characters, in the environment or `.env`) to choose
+one. No password is written in the code:
 
 | Email | Name |
 |-------|------|

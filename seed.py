@@ -8,19 +8,23 @@ seed.py - Demo data for presentations. It does NOTHING unless you ask:
     python seed.py --reset --demo   -> wipe, then add the demo data
 
 The live site starts completely empty: just run `python app.py`.
-Demo users already have their own password (printed below), so you can log
-in straight away. To show the "first login" flow, sign up a new account.
+Demo users get a password that is printed when the data is added, so you can
+log in straight away. It is random each time, or set VLF_DEMO_PASSWORD (in the
+environment or .env) to choose it. No password is written in this file.
+To show the "first login" flow, sign up a new account.
 """
 import sys
 from datetime import date, datetime, timedelta
 
 import os
+import secrets
 
 from app import create_app
-from config import UPLOAD_FOLDER
+from config import MIN_PASSWORD_LENGTH, UPLOAD_FOLDER
 from models import FoundItem, LoginAttempt, LostReport, User, db
 
-DEMO_PASSWORD = "vlfdemo123"   # 8+ characters and not the PRN, like a real password
+# Never hard-coded: read from VLF_DEMO_PASSWORD, or a random one (16 characters)
+DEMO_PASSWORD = os.environ.get("VLF_DEMO_PASSWORD") or secrets.token_urlsafe(12)
 
 USERS = [
     dict(full_name="Priya Sharma", email="priya.12210001@vit.edu", prn="12210001",
@@ -101,6 +105,10 @@ def add_demo_data():
     if User.query.count() > 0:
         print("The database already has users, so no demo data was added.")
         print("Run `python seed.py --reset --demo` to wipe it and add the demo data.")
+        return
+
+    if len(DEMO_PASSWORD) < MIN_PASSWORD_LENGTH:
+        print(f"VLF_DEMO_PASSWORD must be at least {MIN_PASSWORD_LENGTH} characters. Nothing was added.")
         return
 
     now = datetime.now()

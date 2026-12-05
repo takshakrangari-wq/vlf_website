@@ -175,6 +175,9 @@ cd ~/vlf
 python seed.py --demo
 ```
 
+It prints the demo users' password. It is random each time, so anyone reading your
+public GitHub repo can't guess it. Note it down.
+
 Then click **Reload**. To wipe everything (users, items and photos), run `python seed.py --reset`.
 It asks you to type `RESET` first.
 

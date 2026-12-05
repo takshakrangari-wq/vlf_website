@@ -6,11 +6,19 @@ Nothing else in the code needs to change.
 """
 import os
 import re
+import secrets
+
+from dotenv import load_dotenv
 
 # Folder that contains this file (the project root). Every file path below
 # (vlf.db, static/uploads) is built from this, so the app works no matter
 # which folder it is started from - including on PythonAnywhere.
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
+
+# Read settings such as SECRET_KEY from the .env file in the project folder
+# (if there is one). .env is never committed to git - see .gitignore.
+# Real environment variables always win over .env.
+load_dotenv(os.path.join(BASE_DIR, ".env"))
 
 # ---------------------------------------------------------------------------
 # Categories
@@ -133,10 +141,13 @@ class Config:
     PRODUCTION = os.environ.get("VLF_ENV") == "production"
     DEBUG = False
 
-    # On your own laptop a dev-only key is used if none is set.
-    # In production there is no fallback: create_app() refuses to start.
+    # SECRET_KEY always comes from the environment (or .env) - it is never
+    # written in the code. In production there is no fallback:
+    # create_app() refuses to start without it. On your own laptop, if none
+    # is set, a random key is made each time the app starts (you just get
+    # logged out after a restart; put SECRET_KEY in .env to avoid that).
     SECRET_KEY = os.environ.get("SECRET_KEY") or (
-        None if PRODUCTION else "dev-only-change-this-secret-key"
+        None if PRODUCTION else secrets.token_hex(32)
     )
 
     # In production, only send the login cookie over HTTPS and hide it from JS

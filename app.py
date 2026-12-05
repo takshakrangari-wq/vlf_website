@@ -132,7 +132,7 @@ def create_app(test_config=None):
     # Never start a production server without a real secret key
     if app.config.get("PRODUCTION"):
         key = app.config.get("SECRET_KEY") or ""
-        if len(key) < 32 or key.startswith("dev-only"):
+        if len(key) < 32:
             raise RuntimeError(
                 "SECRET_KEY is missing or too short. Put a long random key in "
                 "the .env file next to app.py (see DEPLOY.md, step 4)."
