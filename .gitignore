@@ -7,3 +7,4 @@ static/uploads/*
 .env
 vlf_deploy.zip
 .DS_Store
+.pytest_cache/

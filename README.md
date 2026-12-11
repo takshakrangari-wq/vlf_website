@@ -4,15 +4,23 @@ A mobile-friendly website for our college where students can **upload items
 they have found**, **search for and report items they have lost**, and track
 their activity on a **personal profile page**.
 
-Built with Python 3 + Flask, SQLite (Flask-SQLAlchemy), Flask-Login,
-Jinja2 templates, Flask-WTF (forms + CSRF protection), one plain CSS file
-(glassmorphism over a photo background) and Lucide icons.
+**Everything is Python.** There are no `.html`, `.css` or `.js` files and no
+JavaScript at all:
+
+- pages are built in Python with [dominate](https://github.com/Knio/dominate) (`ui/` folder)
+- the stylesheet lives in `ui/styles.py` and is served at `/styles.css`
+- icons are inline SVG drawn from Python (`ui/icons.py`)
+- photos are checked and compressed with Pillow (`images.py`)
+- tests use pytest (`tests/` folder)
+
+Also: Flask, SQLite (Flask-SQLAlchemy), Flask-Login and Flask-WTF (forms + CSRF
+protection), with a glassmorphism design over a photo background.
 
 ---
 
 ## 1. Setup (first time only)
 
-You need **Python 3.9 or newer**. Open a terminal in the `vlf` folder:
+You need **Python 3.11 or newer**. Open a terminal in the `vlf` folder:
 
 ```bash
 # 1. Create a virtual environment
@@ -26,6 +34,9 @@ source venv/bin/activate
 
 # 3. Install the packages
 pip install -r requirements.txt
+
+# (optional) the test tools as well
+pip install -r requirements-dev.txt
 ```
 
 ## 2. The site starts empty
@@ -112,11 +123,13 @@ Then open `http://<your-laptop-IP>:5000` on the phone.
   *"An account with this PRN already exists"*.
 - How many digits a PRN may have is set in `config.py` (`PRN_MIN_LENGTH`,
   `PRN_MAX_LENGTH`, currently 6–12). Change them to match the real PRN format.
-- **Sign up:** the student types their email. Python takes the **name** from it
-  (`rahul` → `Rahul`, editable) and the **PRN** (read-only, no separate field).
-  They also enter mobile number, branch and division. A live preview
-  ("Name: Rahul | PRN: 12345678") shows while typing, but the server check is
-  the one that counts.
+- **Sign up has two steps** (no JavaScript needed):
+  1. `/register`: the student types only their college email. The server checks
+     it, reads the **name** (`rahul` → `Rahul`) and the **PRN** from it, and
+     checks that neither the email nor the PRN already has an account.
+  2. `/register/details`: shows "Name: Rahul | PRN: 12345678" and asks for full
+     name (pre-filled, editable), mobile number, branch and division. A
+     "Change email" link goes back to step 1.
 - **First password = PRN** (stored hashed). On the **first login** the student must
   choose their own password (8+ characters, not the PRN) before they can use
   anything else. After that the PRN no longer works as a password.
@@ -154,7 +167,8 @@ again and again: users who already have a valid code are left alone.
 | Page | URL | Login? |
 |------|-----|--------|
 | Home | `/` | no |
-| Sign up / Log in / Log out | `/register`, `/login`, `/logout` | no |
+| Sign up (step 1 email, step 2 details) | `/register`, `/register/details` | no |
+| Log in / Log out | `/login`, `/logout` | no |
 | Set your own password | `/set-password` | yes (forced on first login) |
 | Choose category | `/choose/lost`, `/choose/found` | no |
 | Find (Found Items + Lost Reports tabs) | `/browse`, `/browse?tab=lost` | no |
@@ -164,19 +178,26 @@ again and again: users who already have a valid code are left alone.
 | Report lost item | `/report-lost` | **yes** |
 | My profile | `/profile` | **yes** |
 | Edit profile | `/profile/edit` | **yes** |
+| "Are you sure?" + mark returned | `/item/<id>/return` | **yes**, owner only |
+| "Are you sure?" + mark recovered | `/lost/<id>/recover` | **yes**, owner only |
+| Stylesheet (from `ui/styles.py`) | `/styles.css` | no |
 
 - If you open a page that needs login, you're sent to the login page and then
   **back to the page you wanted**.
 - **Finder details** on an upload come from the logged-in user's profile.
 - **Mark as Returned / Mark as Recovered** buttons are shown only to the
-  student who posted the item, and the **server checks this too**: anyone else
-  gets a *403 Not allowed* page.
+  student who posted the item. They open an **"Are you sure?" page** (instead
+  of a JavaScript pop-up) with a real POST form. The **server checks the owner
+  too**: anyone else gets a *403 Not allowed* page, for the page and the POST.
 - **Profile stats** (found, returned, lost, recovered) are counted from the
   database with queries every time, so they are always correct.
 - **Passwords** are stored hashed (`werkzeug.security`), never as plain text.
-- **Photos:** only JPG / JPEG / PNG / WEBP, max 5 MB. The server checks the
-  file really is an image and saves it in `static/uploads/` with a random
-  (UUID) name.
+- **Photos** (`images.py`, Pillow): only JPG / JPEG / PNG / WEBP, max 5 MB.
+  The server checks the file really is an image (first bytes + Pillow), refuses
+  huge "decompression bomb" images, turns it the right way up, shrinks it to at
+  most 1600 px, removes the EXIF data (which can hold the GPS location) and
+  saves it as a compressed JPEG with a random name in `static/uploads/`.
+  A 4 MB phone photo usually ends up around 150–300 KB.
 
 ---
 
@@ -184,31 +205,30 @@ again and again: users who already have a valid code are left alone.
 
 ```
 vlf/
-├── app.py            # app factory + all routes (start here!)
-├── models.py         # database tables: User, FoundItem, LostReport
-├── forms.py          # sign-up, login, edit-profile, found & lost forms
-├── config.py         # categories, branches, divisions, upload settings
+├── app.py            # app factory + all routes (start here!); top-level `app`
+├── wsgi.py           # entry point for PythonAnywhere
+├── models.py         # database tables: User, FoundItem, LostReport, LoginAttempt
+├── forms.py          # sign-up (2 steps), login, edit-profile, found & lost forms
+├── images.py         # Pillow: check, rotate, shrink and compress photos
+├── config.py         # categories, branches, divisions, upload + login settings
 ├── seed.py           # demo data: --demo / --reset (does nothing by default)
-├── requirements.txt
-├── static/
-│   ├── css/style.css     # all styling, colours are CSS variables at the top
-│   ├── js/app.js         # icons, toasts, confirm modal
-│   ├── js/motion.js      # cursor, tilt, parallax, scroll effects
-│   ├── js/photo-preview.js
-│   ├── uploads/          # uploaded photos go here
-│   └── img/
-│       ├── background.jpg    # the Lost & Found sign photo
-│       └── placeholder.svg
-└── templates/
-    ├── base.html         # navbar, flash messages, footer
-    ├── _macros.html      # icon, form field, confirm button, photo picker
-    ├── _item_card.html   # one found-item card
-    ├── _lost_card.html   # one lost-report card
-    ├── index.html, login.html, register.html, categories.html
-    ├── upload.html, upload_success.html, report_lost.html
-    ├── browse.html, item_detail.html, lost_detail.html
-    ├── profile.html, edit_profile.html, set_password.html
-    └── 404.html          # also used for 403 and 500 errors
+├── ui/               # every page, built in Python with dominate
+│   ├── styles.py         # the whole stylesheet + colours (served at /styles.css)
+│   ├── icons.py          # inline SVG icons
+│   ├── layout.py         # <head>, navbar, toasts, footer
+│   ├── components.py     # form fields, cards, buttons, photo picker ...
+│   └── pages/
+│       ├── general.py    # home, categories, error pages, "Are you sure?"
+│       ├── items.py      # browse, details, upload, report lost, thank-you
+│       └── account.py    # sign up, login, set password, profile, edit profile
+├── tests/            # pytest tests (run: pytest)
+├── requirements.txt      # what the website needs
+├── requirements-dev.txt  # + pytest
+└── static/
+    ├── uploads/          # uploaded photos go here
+    └── img/
+        ├── background.jpg    # the Lost & Found sign photo
+        └── placeholder.svg   # site icon
 ```
 
 ### Adding a new category
@@ -216,11 +236,13 @@ vlf/
 Open `config.py` and add a line to `CATEGORIES`, for example:
 
 ```python
-{"slug": "sports", "name": "Sports Gear", "icon": "🏏",
+{"slug": "sports", "name": "Sports Gear", "icon": "package",
  "examples": "Bats, balls, rackets, shoes"},
 ```
 
-It appears on the category page, in both forms and in the filters.
+It appears on the category page, in both forms and in the filters. The `icon`
+must be a name from `ICONS` in `ui/icons.py`. To add a new icon, copy its shapes
+from [lucide.dev](https://lucide.dev/icons) into that dictionary.
 
 ## 7. Design
 
@@ -232,15 +254,21 @@ It appears on the category page, in both forms and in the filters.
   Browsers without blur support get a solid dark panel instead (`@supports`).
   A light dark tint under each glass card keeps white text readable even when
   the bright yellow sign is behind it.
-- **Icons:** [Lucide](https://lucide.dev/icons) via CDN. Write `<i data-lucide="key-round"></i>`
-  (or `{{ icon("key-round") }}` in templates) and `static/js/app.js` turns it into an SVG.
-  Category icons are set in `config.py`.
-- **JavaScript** (`static/js/app.js`): draws icons, closes the toasts, and shows
-  the glass "Are you sure?" modal. The site still works without JavaScript.
+- **Icons:** inline SVG from `ui/icons.py` (shapes from [Lucide](https://lucide.dev),
+  ISC licence). In page code write `icon("key-round")`. Category icons are set
+  in `config.py`.
+- **No JavaScript.** Things that used to need it are done another way:
+  - **Toasts:** fade out by themselves after 6 s (CSS animation). The ✕ is a `<label>`
+    for a hidden checkbox.
+  - **"Are you sure?"** is its own page.
+  - **Photo picker:** uses the browser's own file button, which shows the chosen file name.
+  - **Sign-up preview:** replaced by the two-step sign-up.
+  - **Browse filters:** applied with an "Apply filters" button.
 
 ### Colours
 
-All defined once at the top of `static/css/style.css`:
+All defined once in `PALETTE` at the top of `ui/styles.py` (they become CSS
+variables such as `--yellow`):
 
 | Variable | Colour | Used for |
 |----------|--------|----------|
@@ -253,23 +281,44 @@ All defined once at the top of `static/css/style.css`:
 | `--lavender` | `#F8F6FF` | form inputs |
 | `--green` | `#7BD389` | "Returned ✓" badge |
 
-## 8. Motion effects (`static/js/motion.js`)
+## 8. Motion effects (CSS only, in `ui/styles.py`)
 
-Plain JavaScript + CSS, no libraries. Event listeners only store the mouse and
-scroll position; one `requestAnimationFrame` loop moves things, using only
-`transform` and `opacity` so it stays smooth.
+No JavaScript and no libraries. Hover effects replace the old cursor effects,
+and **CSS scroll-driven animations** (`animation-timeline`) replace the old
+scroll script. Everything animates only `transform`/`translate`/`opacity`, so it
+stays smooth on phones.
 
-| Effect | Desktop | Phone / tablet | "Reduce motion" on |
-|--------|:-------:|:--------------:|:------------------:|
-| Custom cursor (yellow dot + glass ring, grows on links, click ripple) | ✓ | – | – |
-| 3D tilt + glass shine on cards | ✓ | – | – |
-| Magnetic yellow buttons | ✓ | – | – |
-| Background follows the mouse (max 15px) | ✓ | – | – |
-| Background moves slower than the page on scroll | ✓ | ✓ | – |
-| Reveal on scroll (staggered 80ms) | ✓ | ✓ | – |
-| Count-up numbers | ✓ | ✓ | – (shows the final number) |
-| Navbar gets more solid + smaller after 50px | ✓ | ✓ | – |
-| Scroll progress bar + back-to-top button | ✓ | ✓ | ✓ (no animation) |
+| Effect | How |
+|--------|-----|
+| Cards lift with a yellow glow, photos zoom slightly | `:hover` |
+| A light sweeps across yellow buttons | `:hover` + gradient |
+| Icon tiles lift and tilt | `:hover` |
+| Logo letters settle in on the home page | `@keyframes` on load |
+| Scroll progress bar (thin yellow line at the top) | `animation-timeline: scroll(root)` |
+| Background photo moves slower than the page (parallax) | `scroll(root)` |
+| Navbar gets more solid + logo shrinks after scrolling | `scroll(root)` + `animation-range` |
+| Back-to-top button fades in | `scroll(root)` (it's a plain `#top` link) |
+| Cards fade + slide in as they scroll into view | `animation-timeline: view()` |
 
-If the JavaScript doesn't load, nothing breaks: the normal cursor stays and
-all content is visible (the "hidden until revealed" classes are added by JS).
+Browsers without scroll-driven animations (older Safari/Firefox) simply show
+everything without those animations. With **"reduce motion"** turned on,
+all animations and transitions are switched off.
+
+## 9. Tests
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+The tests in `tests/` cover:
+- two-step sign-up (@vit.edu and @vu.edu), gmail and other emails rejected, one account per PRN
+- login with the PRN, forced password change, 5-try lockout and its 15-minute expiry
+- uploads with Pillow compression, fake images rejected
+- search and filters, newest first
+- owner-only mark returned / recovered (403 for others)
+- profile counts from 0, edit profile with the new branches, branch migration, 404
+- CSRF, production settings
+- that the project has no `.html`, `.css` or `.js` files and no page contains JavaScript
+
+Every test uses its own temporary database, so your `vlf.db` is never touched.

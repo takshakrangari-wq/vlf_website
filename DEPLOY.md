@@ -11,7 +11,7 @@ These steps put VLF online at **`https://yourusername.pythonanywhere.com`**.
 - the file `vlf_deploy.zip`
 - your secret key: 64 random characters (see step 4)
 
-**What's in the zip:** the code, templates and static files, plus `requirements.txt`,
+**What's in the zip:** the Python code (pages are built in `ui/`, there are no template files) and the `static` folder (background photo), plus `requirements.txt`,
 `wsgi.py` and this guide. It does **not** contain `venv/`, `__pycache__/`, `vlf.db`,
 uploaded photos or `.env`. The site therefore starts empty, and the database is created
 automatically the first time it runs.
@@ -35,7 +35,7 @@ automatically the first time it runs.
    ls ~/vlf
    ```
 
-   You should see `app.py`, `wsgi.py`, `requirements.txt`, `static`, `templates` and the other files.
+   You should see `app.py`, `wsgi.py`, `requirements.txt`, `static`, `ui` and the other files.
    The project now lives in **`/home/yourusername/vlf`**.
 
 ## Step 3 – Create a virtualenv and install the requirements
@@ -183,6 +183,19 @@ It asks you to type `RESET` first.
 
 ## Updating the site later
 
+### If you cloned the code from GitHub (`git clone` into `~/vlf`)
+
+In a Bash console, run:
+
+```bash
+cd ~/vlf && git pull && workon vlf-venv && pip install -r requirements.txt
+```
+
+Then click **Reload** on the Web tab. `git pull` never touches `vlf.db`, `.env`
+or uploaded photos (they are in `.gitignore`).
+
+### If you uploaded the zip
+
 1. Make a new `vlf_deploy.zip` on your laptop and upload it to `/home/yourusername/` (step 1).
    Overwrite the old one.
 2. In a Bash console, run:
@@ -198,6 +211,9 @@ It asks you to type `RESET` first.
    - `vlf.db`, `.env` and uploaded photos are not in the zip, so they are kept.
    - Old branch names are converted automatically on start-up.
 3. Click **Reload** on the Web tab.
+4. (Optional) Old versions had `templates/` and `static/js/` folders. `unzip` doesn't
+   delete them, but they're no longer used: you can remove them with
+   `rm -r ~/vlf/templates ~/vlf/static/js ~/vlf/static/css`.
 
 ## Free-account notes
 

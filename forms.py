@@ -14,6 +14,7 @@ from wtforms import (DateField, PasswordField, SelectField, StringField,
 from wtforms.validators import (DataRequired, EqualTo, Length, Optional,
                                 ValidationError)
 
+from images import BadImage, check_image
 from config import (ALLOWED_EMAIL_DOMAINS, ALLOWED_EXTENSIONS, BRANCH_CODES,
                     BRANCHES, CATEGORIES,
                     COLLEGE_EMAIL_HINT, COLLEGE_EMAIL_REGEX, DIVISIONS,
@@ -112,15 +113,21 @@ def valid_branch(form, field):
 # ---------------------------------------------------------------------------
 # Account forms
 # ---------------------------------------------------------------------------
-class RegisterForm(FlaskForm):
-    """Sign up. There is no PRN or password field: the PRN comes from the
-    email, and the first password IS the PRN (changed on first login)."""
+class RegisterEmailForm(FlaskForm):
+    """Sign up, step 1: only the college email. The server reads the name
+    and PRN from it (there is no PRN or password field: the first password
+    IS the PRN, changed on first login)."""
     email = StringField(
         "College email",
         validators=[DataRequired("Please enter your college email."), college_email],
         render_kw={"placeholder": EMAIL_PLACEHOLDER, "type": "email", "autocomplete": "email",
                    "autocapitalize": "none", "spellcheck": "false"},
     )
+    submit = SubmitField("Continue")
+
+
+class RegisterDetailsForm(FlaskForm):
+    """Sign up, step 2: the details other students see."""
     full_name = StringField(
         "Full name",
         validators=[Optional(), Length(min=2, max=100, message="Name should be 2–100 characters.")],
@@ -243,9 +250,17 @@ class BaseItemForm(FlaskForm):
     )
 
     def validate_photo(self, field):
+        """Two checks: the first bytes ("magic bytes") must be JPG/PNG/WEBP,
+        and Pillow must be able to open it as a real, not-too-big image."""
         file = field.data
-        if file and getattr(file, "filename", "") and not looks_like_image(file):
+        if not (file and getattr(file, "filename", "")):
+            return
+        if not looks_like_image(file):
             raise ValidationError("That file doesn't look like a real image. Please choose a photo.")
+        try:
+            check_image(file)
+        except BadImage as problem:
+            raise ValidationError(str(problem))
 
 
 def not_in_future(form, field):
