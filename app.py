@@ -172,7 +172,7 @@ def create_app(test_config=None):
     @app.route("/")
     def index():
         recent_items = (FoundItem.query.filter_by(status="available")
-                        .order_by(FoundItem.created_at.desc()).limit(6).all())
+                        .order_by(FoundItem.created_at.desc()).limit(8).all())
         stats = {
             "found": FoundItem.query.count(),
             "returned": FoundItem.query.filter_by(status="returned").count(),

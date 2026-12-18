@@ -5,9 +5,16 @@ app.py serves STYLESHEET at /styles.css (there are no .css files).
 
   * PALETTE / TOKENS  -> colours and sizes. Change a colour here only.
   * The CSS blocks below are plain strings, one per part of the site.
-  * MOTION is CSS-only: hover effects plus scroll-driven animations
-    (animation-timeline). Browsers that don't support those simply show
-    everything without animating, and "reduce motion" turns them off.
+  * SWISS, EFFECTS, PHONE and REDUCED_MOTION are written as Python dicts
+    and turned into CSS by css() below.
+  * Look: Swiss Motion Graphics (grid, one typeface, ONE signal colour =
+    Signal Yellow, flush-left type, precise easing, no glow) with a
+    Tilt-Shift Miniature hero. Design inspired by Lemo-Opuscar by Lemomo
+    (LemoLab), https://github.com/lemomo-ai/lemo-opuscar - ideas only, no
+    text or code copied.
+  * All motion is CSS-only (no JavaScript): hover effects, scroll-driven
+    animations (animation-timeline) and view transitions. Browsers without
+    support simply show the normal page, and "reduce motion" turns it off.
 
 Mobile-first: phones are styled first, then @media (min-width: ...) blocks
 add changes for bigger screens.
@@ -23,34 +30,45 @@ PALETTE = {
     "yellow-deep": "#E6B800",   # Deep Yellow: button hover / pressed
     "charcoal": "#1A1A1A",      # text on yellow, dark glass tint
     "steel": "#8A8F98",         # muted text, borders, placeholders
-    # Status accents (the original VLF colours)
-    "powder": "#B0E0E6",        # "Available"
-    "peach": "#FFB38A",         # "NEW"
-    "lavender": "#F8F6FF",      # form inputs
-    "green": "#7BD389",         # "Returned ✓"
+    # Swiss rule: ONE signal colour (yellow). Everything else is paper,
+    # ink and greys, so the yellow thing is always the thing to look at.
+    "ink": "#111111",           # text on paper
+    "paper": "#F2F0EA",         # form inputs, "Available" badge
+    "grey": "#C9C8C3",          # "Returned ✓" badge, finished steps
     "error": "#FF8A80",
     "whatsapp": "#25D366",
 }
 
 TOKENS = {
     # Glass
-    "glass-white": "rgba(255, 255, 255, 0.14)",
+    "glass-white": "rgba(255, 255, 255, 0.10)",
     "glass-border": "rgba(255, 255, 255, 0.28)",
     # A dark layer UNDER the white glass keeps white text readable even when
     # the bright yellow sign is behind a card (measured: body text > 4.5:1).
-    "glass-tint": "rgba(20, 20, 22, 0.45)",
+    "glass-tint": "rgba(20, 20, 22, 0.62)",
     "glass-fallback": "rgba(30, 30, 32, 0.85)",   # when blur isn't supported
     "blur": "16px",
     # Text on glass
     "text": "#FFFFFF",
     "text-body": "rgba(255, 255, 255, 0.78)",
     # Shapes & effects
-    "radius": "20px",
-    "radius-sm": "14px",
-    "shadow": "0 8px 32px rgba(0, 0, 0, 0.35)",
-    "glow": "0 0 24px rgba(255, 212, 0, 0.35)",
-    "ease": "0.25s ease",
-    "font": '"Poppins", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+    # Shapes & effects: Swiss = near-square corners, no glow, flat
+    "radius": "6px",
+    "radius-sm": "4px",
+    "shadow": "0 1px 2px rgba(0, 0, 0, 0.30)",
+    "glow": "0 0 0 1px var(--yellow)",          # a hairline, not a glow
+    "snap": "cubic-bezier(.7, 0, .2, 1)",       # the ONE easing curve
+    "ease": "0.3s cubic-bezier(.7, 0, .2, 1)",
+    # One neo-grotesque family (OFL), several weights
+    "font": '"Archivo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+    # 3D scroll effects (smaller on phones, see PHONE)
+    "tilt": "25deg",
+    "depth": "-80px",
+    "exit-depth": "-60px",
+    "exit-blur": "3px",
+    "strip-tilt": "28deg",
+    "ts-blur": "12px",           # tilt-shift hero edge blur
+    "nav-h": "100px",            # navbar height (2 rows on small phones)
 }
 
 BACKGROUND_URL = "/static/img/background.jpg"
@@ -158,10 +176,8 @@ NAVBAR = """
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
 .brand-logo {
   display: inline-block; font-weight: 800; font-size: 1.35rem; letter-spacing: 2px; color: var(--yellow);
-  text-shadow: 0 0 18px rgba(255, 212, 0, 0.35); transform-origin: 0 50%;
-  transition: text-shadow var(--ease);
+  transform-origin: 0 50%;
 }
-.brand:hover .brand-logo { text-shadow: 0 0 26px rgba(255, 212, 0, 0.7); }
 .brand-text { font-size: .72rem; font-weight: 600; line-height: 1.2; color: var(--text); display: none; }
 .nav-links { display: flex; gap: 2px; flex-wrap: nowrap; width: 100%; justify-content: space-between; }
 .nav-links a {
@@ -199,13 +215,13 @@ BUTTONS = """
 /* Primary = the sign: yellow with black bold text */
 .btn-primary { background: var(--yellow); color: var(--charcoal); }
 .btn-primary:hover { background: var(--yellow-deep); box-shadow: var(--glow); }
-/* A light sweeps across yellow buttons on hover (replaces the old JS "shine") */
+/* Swiss "wipe": a flat ink bar wipes in along the bottom on hover */
 .btn-primary::after {
-  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%);
-  transform: translateX(-120%); transition: transform .6s ease;
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; pointer-events: none;
+  background: var(--ink); transform: scaleX(0); transform-origin: 0 50%;
+  transition: transform .35s var(--snap);
 }
-.btn-primary:hover::after { transform: translateX(120%); }
+.btn-primary:hover::after { transform: scaleX(1); }
 /* Secondary = glass with a white border */
 .btn-glass {
   background: rgba(255, 255, 255, 0.10); color: var(--text); border-color: rgba(255, 255, 255, 0.7);
@@ -241,7 +257,7 @@ ICON_TILES = """
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
   transition: transform var(--ease), border-color var(--ease), box-shadow var(--ease);
 }
-.icon-tile .icon { width: 34px; height: 34px; filter: drop-shadow(0 0 8px rgba(255, 212, 0, 0.35)); }
+.icon-tile .icon { width: 34px; height: 34px; }
 .icon-tile.round { border-radius: 50%; }
 .icon-tile.sm { width: 56px; height: 56px; border-radius: 16px; }
 .icon-tile.sm .icon { width: 26px; height: 26px; }
@@ -276,8 +292,8 @@ TOASTS = """
   animation: toast-in .35s ease, toast-out .4s ease 6s forwards;
 }
 .toast-toggle:checked + .toast { display: none; }
-.toast-success { border-left-color: var(--green); }
-.toast-success .toast-icon { color: var(--green); }
+.toast-success { border-left-color: var(--grey); }
+.toast-success .toast-icon { color: var(--grey); }
 .toast-error { border-left-color: var(--error); }
 .toast-error .toast-icon { color: var(--error); }
 .toast-info .toast-icon { color: var(--yellow); }
@@ -320,10 +336,8 @@ HOME = """
 .hero-logo {
   font-size: 4.2rem; font-weight: 800; letter-spacing: 8px; margin: 0; line-height: 1;
   color: var(--yellow);
-  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.55), 0 0 40px rgba(255, 212, 0, 0.25);
-  animation: logo-in .8s cubic-bezier(.2, .7, .2, 1);
+  text-shadow: 0 3px 18px rgba(0, 0, 0, 0.55);   /* keeps yellow readable over the yellow sign */
 }
-@keyframes logo-in { from { opacity: 0; transform: translateY(16px) scale(.96); letter-spacing: 18px; } }
 .hero-subtitle { font-size: 1.2rem; font-weight: 700; color: var(--text); margin: 10px 0 6px; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6); }
 .hero-tagline { max-width: 460px; margin: 0 auto 18px; color: var(--text); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7); }
 .hero-text {
@@ -344,21 +358,15 @@ HOME = """
 .option-card {
   display: flex; align-items: center; gap: 16px; padding: 20px;
   text-decoration: none; color: var(--text);
-  transition: transform var(--ease), border-color var(--ease), box-shadow var(--ease);
+  transition: translate var(--ease), border-color var(--ease), box-shadow var(--ease);
 }
-.option-card:hover { transform: translateY(-4px); border-color: rgba(255, 212, 0, 0.6); box-shadow: var(--shadow), var(--glow); }
+.option-card:hover { translate: 0 -4px; border-color: rgba(255, 212, 0, 0.6); box-shadow: var(--shadow), var(--glow); }
 .option-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
 .option-title { font-size: 1.2rem; font-weight: 700; }
 .option-sub { color: var(--text-body); font-size: .92rem; }
 .option-card .arrow { color: var(--yellow); width: 26px; height: 26px; }
 
-/* Recently found: swipeable row on phones, grid on bigger screens */
-.recent-strip {
-  display: grid; grid-auto-flow: column; grid-auto-columns: 46%;
-  gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory;
-  padding: 4px 2px 16px; -webkit-overflow-scrolling: touch;
-}
-.recent-strip > * { scroll-snap-align: start; }
+/* Recently found: the carousel is in EFFECTS (scroll-snap + soft edges) */
 """
 
 # ---------------------------------------------------------------------------
@@ -369,9 +377,9 @@ CARDS = """
 .category-card {
   position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px;
   padding: 20px 10px 18px; text-decoration: none; color: var(--text);
-  transition: border-color var(--ease), transform var(--ease);
+  transition: border-color var(--ease), translate var(--ease);
 }
-.category-card:hover, .category-card:focus-visible { border-color: rgba(255, 212, 0, 0.6); transform: translateY(-3px); }
+.category-card:hover, .category-card:focus-visible { border-color: rgba(255, 212, 0, 0.6); translate: 0 -3px; }
 .category-name { font-weight: 700; line-height: 1.25; }
 .category-examples { font-size: .76rem; color: var(--text-body); line-height: 1.35; }
 .category-card .corner-arrow { position: absolute; top: 12px; right: 12px; color: var(--yellow); opacity: .8; transition: transform var(--ease); }
@@ -380,9 +388,9 @@ CARDS = """
 .item-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .item-card {
   display: flex; flex-direction: column; overflow: hidden;
-  transition: transform var(--ease), border-color var(--ease), opacity var(--ease), box-shadow var(--ease);
+  transition: translate var(--ease), border-color var(--ease), opacity var(--ease), box-shadow var(--ease);
 }
-.item-card:hover { transform: translateY(-4px); border-color: rgba(255, 212, 0, 0.55); box-shadow: var(--shadow), var(--glow); }
+.item-card:hover { translate: 0 -4px; border-color: rgba(255, 212, 0, 0.55); box-shadow: var(--shadow), var(--glow); }
 .item-photo {
   position: relative; display: flex; align-items: center; justify-content: center;
   aspect-ratio: 4 / 3; overflow: hidden; background: rgba(0, 0, 0, 0.25);
@@ -406,9 +414,9 @@ CARDS = """
   color: var(--charcoal); white-space: nowrap;
 }
 .item-photo .badge { position: absolute; top: 10px; left: 10px; box-shadow: 0 2px 8px rgba(0, 0, 0, .3); }
-.badge-new { background: var(--peach); }
-.badge-available { background: var(--powder); }
-.badge-returned { background: var(--green); }
+.badge-new { background: var(--yellow); }
+.badge-available { background: var(--paper); }
+.badge-returned { background: var(--grey); }
 .badge-lost { background: var(--yellow); }
 .badge-mine { background: rgba(255, 255, 255, 0.12); color: var(--text); border: 1px dashed var(--glass-border); }
 .badge-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
@@ -492,7 +500,7 @@ FORMS = """
 .form-control {
   width: 100%; min-height: 48px; padding: 10px 14px;
   font: inherit; font-size: 16px; /* 16px stops iPhones from zooming in */
-  color: var(--charcoal); background: var(--lavender);
+  color: var(--charcoal); background: var(--paper);
   border: 2px solid transparent; border-radius: var(--radius-sm);
   transition: border-color var(--ease), box-shadow var(--ease);
 }
@@ -554,7 +562,7 @@ select.form-control { cursor: pointer; }
 }
 .step.current { color: var(--text); }
 .step.current .step-num { background: var(--yellow); border-color: var(--yellow); color: var(--charcoal); }
-.step.done .step-num { background: var(--green); border-color: var(--green); color: var(--charcoal); }
+.step.done .step-num { background: var(--grey); border-color: var(--grey); color: var(--charcoal); }
 .step-line { width: 28px; height: 2px; background: var(--glass-border); border-radius: 2px; }
 .email-preview {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
@@ -617,18 +625,18 @@ PROFILE = """
   width: 92px; height: 92px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
   font-size: 2rem; font-weight: 800; color: var(--text); background: rgba(20, 20, 22, 0.55);
-  box-shadow: 0 0 0 4px var(--yellow), 0 0 28px rgba(255, 212, 0, 0.35);
+  box-shadow: 0 0 0 4px var(--yellow);
   transition: box-shadow var(--ease), transform var(--ease);
 }
-.avatar:hover { transform: scale(1.04); box-shadow: 0 0 0 4px var(--yellow), 0 0 40px rgba(255, 212, 0, 0.6); }
+.avatar:hover { transform: scale(1.04); }
 .profile-info h1 { margin-bottom: 2px; overflow-wrap: anywhere; }
 .profile-facts { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; font-size: .92rem; }
 .profile-facts li { display: inline-flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
 .profile-facts .icon { color: var(--yellow); }
 
 .stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 18px 0 12px; }
-.stat-card { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 16px 6px; gap: 2px; transition: transform var(--ease), border-color var(--ease); }
-.stat-card:hover { transform: translateY(-3px); border-color: rgba(255, 212, 0, 0.55); }
+.stat-card { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 16px 6px; gap: 2px; transition: translate var(--ease), border-color var(--ease); }
+.stat-card:hover { translate: 0 -3px; border-color: rgba(255, 212, 0, 0.55); }
 .stat-card .icon-tile { margin-bottom: 6px; }
 .stat-number { font-size: 2rem; font-weight: 800; line-height: 1.1; color: var(--text); }
 .stat-label { font-size: .78rem; font-weight: 600; color: var(--text); }
@@ -651,7 +659,7 @@ PROFILE = """
 .my-title:hover { color: var(--yellow); }
 
 .error-card { max-width: 560px; margin: 20px auto; text-align: center; }
-.error-code { font-size: 4.5rem; font-weight: 800; line-height: 1; color: var(--yellow); text-shadow: var(--glow); }
+.error-code { font-size: 6rem; font-weight: 900; line-height: .9; letter-spacing: -.04em; color: var(--yellow); }
 
 .footer {
   padding: 20px 0; text-align: center; font-size: .9rem; color: var(--text-body);
@@ -687,16 +695,16 @@ PROFILE = """
 # ---------------------------------------------------------------------------
 RESPONSIVE = """
 @media (max-width: 640px) {
-  :root { --blur: 10px; }   /* less blur on phones = smoother scrolling */
+  :root { --blur: 8px; }   /* less blur on phones = smoother scrolling */
 }
 @media (min-width: 480px) {
   .nav-links { width: auto; gap: 4px; }
   .nav-links a { font-size: .9rem; padding: 8px 12px; }
   .brand-text { display: block; }
   .item-body { padding: 14px; }
-  .recent-strip { grid-auto-columns: 42%; }
   .nav-long { display: inline; }
   .toasts { top: 80px; }   /* navbar is one row from here */
+  :root { --nav-h: 64px; }
 }
 @media (min-width: 640px) {
   h1 { font-size: 2rem; }
@@ -724,7 +732,6 @@ RESPONSIVE = """
   .nav-label { display: inline; }
   .category-grid { grid-template-columns: repeat(4, 1fr); }
   .item-grid { grid-template-columns: repeat(3, 1fr); }
-  .recent-strip { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); overflow: visible; grid-auto-columns: auto; }
   .detail { grid-template-columns: 1.1fr 1fr; align-items: start; }
   .detail-photo { position: sticky; top: 90px; }
 }
@@ -748,7 +755,7 @@ MOTION = """
     /* Thin yellow progress bar at the very top, filled as you scroll */
     .scroll-progress {
       display: block; position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 40;
-      background: var(--yellow); box-shadow: 0 0 10px rgba(255, 212, 0, 0.6);
+      background: var(--yellow);
       transform-origin: 0 50%; pointer-events: none;
       animation: grow-x linear both; animation-timeline: scroll(root);
     }
@@ -756,7 +763,7 @@ MOTION = """
 
     /* Background photo moves slower than the page (parallax) */
     body::before { animation: parallax linear both; animation-timeline: scroll(root); }
-    @keyframes parallax { from { transform: scale(1.12) translateY(0); } to { transform: scale(1.12) translateY(-4%); } }
+    @keyframes parallax { from { transform: scale(1.15) translateY(0); } to { transform: scale(1.15) translateY(-7%); } }
 
     /* Navbar gets darker and the logo shrinks in the first 80px of scrolling */
     .navbar { animation: nav-solid linear both; animation-timeline: scroll(root); animation-range: 0 80px; }
@@ -768,10 +775,6 @@ MOTION = """
     .to-top { animation: show-late linear both; animation-timeline: scroll(root); animation-range: 0 400px; }
     @keyframes show-late { 0%, 60% { opacity: 0; translate: 0 16px; visibility: hidden; } 100% { opacity: 1; translate: 0 0; visibility: visible; } }
 
-    /* Cards and sections fade + slide in as they scroll into view.
-       (Uses translate/scale, not transform, so the hover lift still works.) */
-    .reveal { animation: reveal-in linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
-    @keyframes reveal-in { from { opacity: 0; translate: 0 30px; scale: .98; } }
   }
 }
 
@@ -782,12 +785,335 @@ MOTION = """
 """
 
 
+# ---------------------------------------------------------------------------
+# 17. Dicts -> CSS
+#     css({"selector": {"property": "value", ...}}) returns CSS text.
+#     A dict inside a dict is a nested block (@media, @supports, @keyframes).
+# ---------------------------------------------------------------------------
+def css(rules, depth=0):
+    pad = "  " * depth
+    lines = []
+    for selector, body in rules.items():
+        lines.append(f"{pad}{selector} {{")
+        for key, value in body.items():
+            if isinstance(value, dict):
+                lines.append(css({key: value}, depth + 1).rstrip("\n"))
+            else:
+                lines.append(f"{pad}  {key}: {value};")
+        lines.append(f"{pad}}}")
+    return "\n".join(lines) + "\n"
+
+
+def _blur(amount, extra=""):
+    """backdrop-filter with the -webkit- copy Safari still needs."""
+    value = f"blur({amount}){extra}"
+    return {"-webkit-backdrop-filter": value, "backdrop-filter": value}
+
+
+def _mask(gradient):
+    return {"-webkit-mask-image": gradient, "mask-image": gradient}
+
+
+FLAT = "none"   # transform at rest: `none` keeps text pixel-sharp
+
+
+# ---------------------------------------------------------------------------
+# 18. SWISS - the Swiss Motion Graphics look on top of the glass design:
+#     flush-left type, giant numerals, caption rows with a hairline above,
+#     near-square corners, one signal colour.
+# ---------------------------------------------------------------------------
+SWISS = {
+    "html, body": {"overflow-x": "clip"},   # clip (not hidden) keeps sticky working
+    "h1, h2, h3": {"font-weight": "800", "letter-spacing": "-0.025em"},
+    (".btn, .tabs, .tab, .nav-links a, .badge, .stat-pill, .page-btn, .progress-line, "
+     ".note-tag, .to-top, .photo-input::file-selector-button, .email-preview, .my-row, .facts div"):
+        {"border-radius": "var(--radius-sm)"},
+    ".icon-tile": {"border-radius": "var(--radius)"},
+    ".icon-tile.round, .avatar, .mini-avatar": {"border-radius": "50%"},
+    # Caption row: small caps-style label with a 1px rule above it
+    ".caption-row": {
+        "display": "inline-block", "margin": "0 0 12px", "padding-top": "8px",
+        "border-top": "1px solid rgba(255, 255, 255, 0.7)",
+        "font-size": ".74rem", "font-weight": "700", "letter-spacing": ".12em",
+        "text-transform": "uppercase", "color": "var(--text)",
+        "text-shadow": "0 1px 8px rgba(0, 0, 0, 0.8)",
+    },
+    ".section-head": {
+        "align-items": "baseline", "gap": "14px", "padding-top": "12px",
+        "border-top": "1px solid rgba(255, 255, 255, 0.4)",
+    },
+    ".section-head h2": {"flex": "1", "font-size": "1.7rem"},
+    ".sec-index": {
+        "font-weight": "800", "font-size": ".8rem", "letter-spacing": ".12em",
+        "color": "var(--yellow)", "font-variant-numeric": "tabular-nums",
+        "text-shadow": "0 1px 8px rgba(0, 0, 0, 0.8)",
+    },
+    # Hero: flush left, a giant VLF, the text on a glass panel with a yellow rule
+    ".hero": {
+        "position": "relative", "text-align": "left", "display": "flex", "align-items": "center",
+        "min-height": "min(64vh, 640px)", "padding": "36px 0 40px",
+    },
+    ".hero-inner": {"position": "relative", "z-index": "1", "width": "100%"},
+    ".hero-logo": {
+        "font-size": "clamp(5.5rem, 30vw, 9rem)", "font-weight": "900", "letter-spacing": "-0.05em",
+        "line-height": ".82", "margin": "0 0 0 -0.04em", "padding-top": ".1em",
+        "transform-origin": "0 100%",
+    },
+    ".hero-kicker": {"margin-bottom": "18px"},
+    ".hero-text": {"margin": "20px 0 16px", "max-width": "520px", "border-left": "4px solid var(--yellow)"},
+    ".stats": {"justify-content": "flex-start"},
+    ".stat-pill strong, .stat-number": {"font-variant-numeric": "tabular-nums"},
+    ".stat-number": {"font-weight": "900", "letter-spacing": "-0.04em"},
+    ".item-category": {"text-transform": "uppercase", "letter-spacing": ".06em", "font-size": ".72rem"},
+    ".badge-available": {"background": "var(--paper)", "color": "var(--ink)"},
+    ".badge-returned": {"background": "var(--grey)", "color": "var(--ink)"},
+    ".is-returned": {"--card-o": ".6"},
+    ".is-returned:hover": {"--card-o": ".85"},
+    ".vt-title": {"max-width": "100%"},
+    "@media (min-width: 640px)": {
+        ".hero": {"min-height": "min(72vh, 720px)", "padding-top": "48px"},
+        ".hero-logo": {"font-size": "clamp(8rem, 19vw, 14rem)"},
+        ".option-card": {"text-align": "left", "align-items": "flex-start"},
+        ".option-text": {"align-items": "flex-start"},
+        ".section-head h2": {"font-size": "2.2rem"},
+    },
+}
+
+# ---------------------------------------------------------------------------
+# 19. EFFECTS - 3D scroll effects, edge blur, tilt-shift hero, carousel,
+#     stacking cards, isometric stats, text reveal, count-up, view
+#     transitions. The layout parts are always on; every MOVING part sits
+#     inside @supports (animation-timeline: view()) + "no reduced motion",
+#     so other browsers simply show the normal page with nothing hidden.
+#     Only transform (incl. translate/scale), opacity and filter animate.
+# ---------------------------------------------------------------------------
+TILT_3D = "perspective(900px) rotateX(var(--tilt)) translateZ(var(--depth))"
+EXIT_3D = "perspective(900px) rotateX(-8deg) translateZ(var(--exit-depth))"
+
+EFFECTS_STATIC = {
+    # --- Tilt-shift hero: the photo is sharp in a middle band and blurred
+    #     (and a bit more saturated, like model paint) at the top and bottom.
+    #     Backdrop-filter layers blur the real background photo, so the bands
+    #     always line up with it, even while it moves (parallax).
+    ".tilt-shift": {
+        "position": "absolute", "top": "-22px", "bottom": "0", "left": "50%", "width": "100vw",
+        "translate": "-50% 0", "z-index": "0", "pointer-events": "none",
+    },
+    ".ts-layer": {"position": "absolute", "inset": "0"},
+    ".ts-top": {**_blur("var(--ts-blur)", " saturate(1.3)"),
+                **_mask("linear-gradient(to bottom, #000 0%, transparent 30%)")},
+    ".ts-top-soft": {**_blur("calc(var(--ts-blur) / 3)", " saturate(1.2)"),
+                     **_mask("linear-gradient(to bottom, #000 0%, #000 14%, transparent 44%)")},
+    ".ts-bottom": {**_blur("var(--ts-blur)", " saturate(1.3)"),
+                   **_mask("linear-gradient(to top, #000 0%, transparent 30%)")},
+    ".ts-bottom-soft": {**_blur("calc(var(--ts-blur) / 3)", " saturate(1.2)"),
+                        **_mask("linear-gradient(to top, #000 0%, #000 14%, transparent 44%)")},
+
+    # --- Progressive edge blur: fixed strips at the top (under the navbar)
+    #     and bottom. Three layers each, more blur nearer the edge. They stay
+    #     invisible (opacity 0) unless the page is actually scrolling, so
+    #     text at rest is never blurred.
+    ".edge-blur": {"position": "fixed", "left": "0", "right": "0", "z-index": "15", "pointer-events": "none"},
+    ".edge-top": {"top": "0", "height": "calc(var(--nav-h) + 60px)"},
+    ".edge-bottom": {"bottom": "0", "height": "72px"},
+    ".eb": {"position": "absolute", "inset": "0", "opacity": "0"},
+    ".edge-top .eb-1": {**_blur("1px"), **_mask("linear-gradient(to bottom, #000 var(--nav-h), transparent 100%)")},
+    ".edge-top .eb-2": {**_blur("3px"), **_mask("linear-gradient(to bottom, #000 var(--nav-h), transparent calc(var(--nav-h) + 36px))")},
+    ".edge-top .eb-3": {**_blur("6px"), **_mask("linear-gradient(to bottom, #000 var(--nav-h), transparent calc(var(--nav-h) + 14px))")},
+    ".edge-bottom .eb-1": {**_blur("1px"), **_mask("linear-gradient(to top, #000 0%, transparent 100%)")},
+    ".edge-bottom .eb-2": {**_blur("3px"), **_mask("linear-gradient(to top, #000 0%, transparent 55%)")},
+    ".edge-bottom .eb-3": {**_blur("6px"), **_mask("linear-gradient(to top, #000 0%, transparent 25%)")},
+
+    # --- "Recently Found" carousel: scroll-snap, left/right edges fade out
+    ".recent-strip": {
+        "display": "grid", "grid-auto-flow": "column", "grid-auto-columns": "min(76%, 280px)",
+        "gap": "14px", "overflow-x": "auto", "overscroll-behavior-x": "contain",
+        "scroll-snap-type": "x mandatory", "scroll-padding-inline": "8%",
+        "padding": "8px 8% 18px", "margin": "0 -16px",
+        "scrollbar-width": "thin", "scrollbar-color": "var(--yellow) transparent",
+        **_mask("linear-gradient(to right, transparent 0, #000 7%, #000 93%, transparent 100%)"),
+    },
+    ".recent-strip > *": {"scroll-snap-align": "start"},
+    # A mask stops backdrop blur inside it, so these cards get a darker tint instead
+    ".recent-strip .item-card": {"background": "rgba(22, 22, 24, 0.84)"},
+    ".recent-strip:focus-visible": {"outline": "3px solid var(--yellow)", "outline-offset": "-3px"},
+
+    # --- "How VLF works": a plain numbered list (stacking is added below)
+    ".how-steps": {"list-style": "none", "margin": "0", "padding": "0", "display": "grid", "gap": "14px"},
+    ".how-card": {
+        "display": "flex", "gap": "18px", "align-items": "flex-start", "padding": "22px",
+        "background": "rgba(22, 22, 24, 0.86)",   # opaque enough to cover the card below
+    },
+    ".how-num": {
+        "font-size": "3.4rem", "font-weight": "900", "line-height": ".8", "letter-spacing": "-0.05em",
+        "color": "var(--yellow)", "font-variant-numeric": "tabular-nums", "min-width": "2.3ch",
+    },
+    ".how-title": {"display": "flex", "align-items": "center", "gap": "8px", "font-size": "1.15rem", "margin": "0 0 4px"},
+    ".how-text p": {"margin": "0"},
+
+    # --- Isometric stat blocks (CSS 3D transforms only, nothing moves)
+    ".iso": {"position": "relative", "display": "block", "width": "100px", "height": "86px", "margin": "0 auto 10px"},
+    ".iso-block": {
+        "position": "absolute", "left": "50%", "top": "42%", "width": "58px", "height": "58px",
+        "margin": "-29px 0 0 -29px", "background": "var(--yellow)",
+        "transform-style": "preserve-3d", "transform": "rotateX(55deg) rotateZ(45deg)",
+        "transition": "transform var(--ease)",
+    },
+    ".iso-block::before": {   # front-left face
+        "content": '""', "position": "absolute", "left": "0", "top": "100%", "width": "100%", "height": "22px",
+        "background": "#B39500", "transform-origin": "50% 0", "transform": "rotateX(-90deg)",
+    },
+    ".iso-block::after": {    # front-right face
+        "content": '""', "position": "absolute", "top": "0", "left": "100%", "width": "22px", "height": "100%",
+        "background": "#7A6600", "transform-origin": "0 50%", "transform": "rotateY(90deg)",
+    },
+    ".iso-top": {"position": "absolute", "inset": "0", "display": "flex", "align-items": "center",
+                 "justify-content": "center", "color": "var(--ink)"},
+    ".iso-top .icon": {"width": "28px", "height": "28px"},
+    ".stat-card:hover .iso-block": {"transform": "rotateX(55deg) rotateZ(45deg) translateZ(8px)"},
+
+    # --- Word-by-word heading reveal: each word sits in a clipping box
+    ".words .w": {"display": "inline-block", "overflow": "clip", "vertical-align": "bottom",
+                  "padding-bottom": ".12em", "margin-bottom": "-.12em"},
+    ".words .w > span": {"display": "inline-block"},
+
+    # --- Count-up: an odometer of digit columns over the real number.
+    #     Hidden unless the effect runs (then the real number goes transparent).
+    ".count": {"position": "relative", "display": "inline-block"},
+    ".odo": {"display": "none"},
+    ".count-lg": {"font-size": "2rem", "font-weight": "900", "line-height": "1.1",
+                  "letter-spacing": "-0.04em", "color": "var(--text)"},
+    ".count-lg .stat-number": {"font": "inherit", "letter-spacing": "inherit"},
+
+    # --- Page-to-page transitions (Chrome, Edge, Safari 18.2+): the card's
+    #     photo and title morph into the item page's photo and title.
+    "@view-transition": {"navigation": "auto"},
+    "::view-transition-group(*)": {"animation-duration": ".5s",
+                                   "animation-timing-function": "cubic-bezier(.7, 0, .2, 1)"},
+    "::view-transition-old(root), ::view-transition-new(root)": {"animation-duration": ".3s"},
+}
+
+EFFECTS_MOTION = {
+    "@supports (animation-timeline: view())": {
+        "@media (prefers-reduced-motion: no-preference)": {
+            # 3D card entrance + depth exit (item cards, category tiles,
+            # stat cards, home option cards). Flat as soon as the card is
+            # fully on screen, so a card at the end of a short page is never
+            # left tilted; leaving the top it moves back, blurs and fades.
+            ".reveal": {
+                "transform-origin": "50% 100%",
+                "animation": "card-in linear both, card-out linear forwards",
+                "animation-timeline": "view(), view()",
+                "animation-range": "entry 0% entry 100%, exit 0% exit 100%",
+            },
+            "@keyframes card-in": {
+                "from": {"opacity": "0", "transform": TILT_3D},
+                "to": {"opacity": "var(--card-o, 1)", "transform": FLAT},
+            },
+            "@keyframes card-out": {
+                "from": {"opacity": "var(--card-o, 1)", "transform": FLAT, "filter": "blur(0)"},
+                "to": {"opacity": ".2", "transform": EXIT_3D, "filter": "blur(var(--exit-blur))"},
+            },
+            # Carousel: the strip tilts in as a whole; inside it, cards swing
+            # in from the right edge and out at the left edge
+            ".recent-strip": {"animation": "card-in linear both", "animation-timeline": "view()",
+                              "animation-range": "entry 0% entry 100%"},
+            ".recent-strip .reveal": {
+                "transform-origin": "50% 50%",
+                "animation": "strip-in linear both, strip-out linear forwards",
+                "animation-timeline": "view(inline), view(inline)",
+                "animation-range": "entry 0% entry 100%, exit 0% exit 100%",
+            },
+            "@keyframes strip-in": {
+                "from": {"opacity": ".35", "transform": "perspective(900px) rotateY(calc(var(--strip-tilt) * -1)) translateZ(-60px)"},
+                "to": {"opacity": "var(--card-o, 1)", "transform": FLAT},
+            },
+            "@keyframes strip-out": {
+                "from": {"opacity": "var(--card-o, 1)", "transform": FLAT},
+                "to": {"opacity": ".35", "transform": "perspective(900px) rotateY(var(--strip-tilt)) translateZ(-60px)"},
+            },
+            # Hero zoom: the giant VLF settles from 1.15 to 1 as you scroll
+            ".hero-logo": {"animation": "hero-zoom linear both", "animation-timeline": "scroll(root)",
+                           "animation-range": "0 70vh"},
+            "@keyframes hero-zoom": {"from": {"scale": "1.15"}, "to": {"scale": "1"}},
+            # Edge blur fades in after the first 120px of scrolling, and the
+            # bottom strip fades out at the very end, so the footer is sharp
+            ".edge-top .eb": {"animation": "edge-on linear both", "animation-timeline": "scroll(root)",
+                              "animation-range": "0 120px"},
+            ".edge-bottom .eb": {"animation": "edge-off linear both", "animation-timeline": "scroll(root)",
+                                 "animation-range": "calc(100% - 140px) 100%"},
+            "@keyframes edge-on": {"from": {"opacity": "0"}, "to": {"opacity": "1"}},
+            "@keyframes edge-off": {"from": {"opacity": "1"}, "to": {"opacity": "0"}},
+            # Headings: words rise out of their clip box one after another
+            ".words .w > span": {
+                "animation": "word-up linear both", "animation-timeline": "view()",
+                "animation-range": "entry calc(var(--w) * 8%) entry calc(60% + var(--w) * 8%)",
+            },
+            "@keyframes word-up": {"from": {"translate": "0 110%"}, "to": {"translate": "0 0"}},
+            # Count-up: each digit column climbs to its digit (transform only)
+            ".odo": {"display": "flex", "align-items": "flex-start",   # columns keep their full height
+                     "position": "absolute", "left": "0", "top": "0",
+                     "height": "100%", "overflow": "clip", "font-variant-numeric": "tabular-nums"},
+            ".count > :first-child": {"color": "transparent", "text-shadow": "none"},
+            ".odo-col": {"display": "flex", "flex-direction": "column", "color": "var(--text)",
+                         "animation": "odo 1.4s cubic-bezier(.7, 0, .2, 1) .25s both"},
+            ".stat-pill .odo": {"font-weight": "700"},
+            "@keyframes odo": {"from": {"transform": "translateY(0)"},
+                               "to": {"transform": "translateY(calc(var(--d) * -10%))"}},
+            # Stacking cards (tablets and up): each step sticks below the
+            # navbar and, as the next one slides over it, moves back in 3D
+            "@media (min-width: 601px)": {
+                ".how-steps": {"view-timeline-name": "--how", "gap": "16vh",
+                               "padding-bottom": "calc(var(--n) * 16px)"},
+                ".how-step": {"position": "sticky", "top": "calc(var(--nav-h) + 28px)",
+                              "padding-top": "calc(var(--i) * 16px)"},
+                ".how-card": {
+                    "transform-origin": "50% 0",
+                    "animation": "stack-back linear forwards", "animation-timeline": "--how",
+                    "animation-range": ("exit-crossing calc((var(--i) - 1) / var(--n) * 100%) "
+                                        "exit-crossing calc(var(--i) / var(--n) * 100%)"),
+                },
+                "@keyframes stack-back": {
+                    "from": {"transform": FLAT, "filter": "brightness(1)"},
+                    "to": {
+                        "transform": ("perspective(900px) translateZ(calc((var(--n) - var(--i)) * -50px)) "
+                                      "rotateX(calc((var(--n) - var(--i)) * 3deg))"),
+                        "filter": "brightness(calc(1 - (var(--n) - var(--i)) * 0.1))",
+                    },
+                },
+            },
+        },
+    },
+}
+
+# Phones: smaller 3D angles, blur no stronger than 8px, plain step list
+PHONE = {
+    "@media (max-width: 600px)": {
+        ":root": {"--tilt": "12deg", "--depth": "-40px", "--exit-depth": "-30px",
+                  "--exit-blur": "1.5px", "--strip-tilt": "14deg", "--ts-blur": "8px"},
+        ".how-num": {"font-size": "2.6rem"},
+    },
+}
+
+# "Reduce motion": the global rule in MOTION stops every animation and
+# transition; these switch off the parts that aren't animations.
+REDUCED_MOTION = {
+    "@media (prefers-reduced-motion: reduce)": {
+        "@view-transition": {"navigation": "none"},
+        ".edge-blur": {"display": "none"},
+        ".hero-logo": {"scale": "1"},
+    },
+}
+
+
 def build_stylesheet():
     parts = [_root_block(), BASE, GLASS, NAVBAR, BUTTONS, ICON_TILES, TOASTS,
-             SECTIONS, HOME, CARDS, BROWSE, FORMS, DETAILS, PROFILE, RESPONSIVE, MOTION]
-    css = "\n".join(parts).replace("__BACKGROUND__", BACKGROUND_URL)
+             SECTIONS, HOME, CARDS, BROWSE, FORMS, DETAILS, PROFILE, RESPONSIVE, MOTION,
+             css(SWISS), css(EFFECTS_STATIC), css(EFFECTS_MOTION), css(PHONE),
+             css(REDUCED_MOTION)]
+    text = "\n".join(parts).replace("__BACKGROUND__", BACKGROUND_URL)
     header = "/* VLF – Vishwakarma Lost & Found. Generated by ui/styles.py */\n"
-    return header + css
+    return header + text
 
 
 STYLESHEET = build_stylesheet()

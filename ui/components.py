@@ -9,7 +9,7 @@ import os
 
 from dominate.tags import (a, article, div, h3, img, input_, label, p, small,
                            span, strong)
-from dominate.util import raw
+from dominate.util import raw, text
 from flask import current_app, url_for
 
 from ui.icons import svg
@@ -24,6 +24,57 @@ def icon_tile(name, size="", round_=False):
     """An icon inside a glass tile. size: "", "sm" or "lg"."""
     classes = " ".join(c for c in ["icon-tile", size, "round" if round_ else ""] if c)
     return span(icon(name), cls=classes)
+
+
+# ---------------------------------------------------------------------------
+# Helpers for the scroll effects in ui/styles.py (EFFECTS). They only add
+# classes, CSS variables and spans: the effects themselves are pure CSS.
+# ---------------------------------------------------------------------------
+def reveal_words(tag, words, **attrs):
+    """A heading whose words slide up one by one as it scrolls into view.
+    Each word is clipped by an outer span (Swiss "clip reveal"); --w is the
+    word's position, used to stagger it. Screen readers read it normally.
+    Example: reveal_words(h2, "Recently Found")"""
+    attrs["cls"] = (attrs.get("cls", "") + " words").strip()
+    heading = tag(**attrs)
+    with heading:
+        for number, word in enumerate(words.split()):
+            if number:
+                text(" ")
+            with span(cls="w"):
+                span(word, style=f"--w:{number}")
+    return heading
+
+
+def count_up(element, number, cls=""):
+    """Wrap a number so CSS counts it up from 0 like an odometer: one column
+    of digits 0-9 per digit, each sliding up to its digit (transform only,
+    see .odo in ui/styles.py). The real number stays in the page for screen
+    readers, tests and browsers without the effect."""
+    wrapper = span(cls=("count " + cls).strip())
+    wrapper.add(element)
+    with wrapper:
+        with span(cls="odo", aria_hidden="true"):
+            for digit in str(int(number)):
+                with span(cls="odo-col", style=f"--d:{digit}"):
+                    for value in range(10):
+                        span(str(value))
+    return wrapper
+
+
+def iso_block(icon_name):
+    """A small 3D isometric block (CSS transforms only) with an icon on top."""
+    block = span(cls="iso", aria_hidden="true")
+    with block:
+        with span(cls="iso-block"):
+            span(icon(icon_name), cls="iso-top")
+    return block
+
+
+def vt_name(kind, record_id, part):
+    """A unique view-transition-name, so the photo and title of a card morph
+    into the same parts of the detail page. Example: vt_name("item", 7, "photo")"""
+    return f"view-transition-name: {kind}-{int(record_id)}-{part}"
 
 
 def nice_date(value):
@@ -97,7 +148,8 @@ def item_card(item):
     url = url_for("item_detail", item_id=item.id)
     card = article(cls="glass item-card hover-lift reveal" + (" is-returned" if item.is_returned else ""))
     with card:
-        with a(href=url, cls="item-photo", tabindex="-1", aria_hidden="true"):
+        with a(href=url, cls="item-photo", tabindex="-1", aria_hidden="true",
+               style=vt_name("item", item.id, "photo")):
             item_photo(item)
             if item.is_returned:
                 span("Returned ✓", cls="badge badge-returned")
@@ -107,7 +159,8 @@ def item_card(item):
             with p(cls="item-category"):
                 icon(item.category_info["icon"])
                 span(item.category_info["name"])
-            h3(item.item_name, cls="item-name")
+            with div(cls="vt-title", style=vt_name("item", item.id, "title")):
+                h3(item.item_name, cls="item-name")
             with p(cls="item-meta"):
                 icon("map-pin")
                 span(item.location_found)
@@ -126,7 +179,8 @@ def lost_card(report):
     card = article(cls="glass item-card lost-card hover-lift reveal"
                    + (" is-returned" if report.is_recovered else ""))
     with card:
-        with a(href=url, cls="item-photo", tabindex="-1", aria_hidden="true"):
+        with a(href=url, cls="item-photo", tabindex="-1", aria_hidden="true",
+               style=vt_name("lost", report.id, "photo")):
             item_photo(report)
             if report.is_recovered:
                 span("Recovered ✓", cls="badge badge-returned")
@@ -136,7 +190,8 @@ def lost_card(report):
             with p(cls="item-category"):
                 icon(report.category_info["icon"])
                 span(report.category_info["name"])
-            h3(report.item_name, cls="item-name")
+            with div(cls="vt-title", style=vt_name("lost", report.id, "title")):
+                h3(report.item_name, cls="item-name")
             with p(cls="item-meta"):
                 icon("map-pin")
                 span(report.location_lost)

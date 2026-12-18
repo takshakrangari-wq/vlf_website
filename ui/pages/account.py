@@ -8,8 +8,9 @@ from flask import request, url_for
 from flask_login import current_user
 
 from config import COLLEGE_EMAIL_HINT, branch_label
-from ui.components import (button_link, empty_state, field, hidden_tag, icon,
-                           icon_tile, nice_date, photo_exists, readonly_box)
+from ui.components import (button_link, count_up, empty_state, field,
+                           hidden_tag, icon, icon_tile, iso_block, nice_date,
+                           photo_exists, readonly_box)
 from ui.layout import page
 
 
@@ -185,8 +186,8 @@ def profile_page(tab, stats, found_items, lost_reports):
                 ("search", stats["lost"], "Items Lost", f"{stats['recovered']} recovered"),
             ]:
                 with div(cls="glass stat-card hover-lift reveal"):
-                    icon_tile(tile)
-                    span(str(number), cls="stat-number")
+                    iso_block(tile)
+                    count_up(span(str(number), cls="stat-number"), number, "count-lg")
                     span(label_text, cls="stat-label")
                     if sub:
                         span(sub, cls="stat-sub")

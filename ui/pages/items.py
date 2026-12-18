@@ -13,7 +13,8 @@ from flask_login import current_user
 from config import CATEGORIES, branch_label
 from ui.components import (button_link, empty_state, field, hidden_tag, icon,
                            icon_tile, item_card, item_photo, lost_card,
-                           nice_date, photo_picker, readonly_box, switch)
+                           nice_date, photo_picker, readonly_box,
+                           reveal_words, switch, vt_name)
 from ui.layout import page
 
 
@@ -35,7 +36,7 @@ def browse_page(*, tab, pagination, category, filters, q, show_closed, date_from
                     span("Categories")
                 with div(cls="title-with-icon"):
                     icon_tile(category["icon"] if category else "search", "sm")
-                    h1(category["name"] if category else "Find My Lost Item")
+                    reveal_words(h1, category["name"] if category else "Find My Lost Item")
             button_link(url_for("report_lost", category=category["slug"] if category else None),
                         "Report Lost Item", "megaphone")
 
@@ -198,7 +199,7 @@ def item_detail_page(item, whatsapp_url):
             span("Back to " + item.category_info["name"])
 
         with article(cls="detail" + (" is-returned" if item.is_returned else "")):
-            with div(cls="glass detail-photo"):
+            with div(cls="glass detail-photo", style=vt_name("item", item.id, "photo")):
                 item_photo(item, "lg")
                 if not item.image_filename:
                     span("No photo was added", cls="small")
@@ -213,7 +214,8 @@ def item_detail_page(item, whatsapp_url):
                             span("NEW", cls="badge badge-new lg")
                         if is_owner:
                             span("You uploaded this", cls="badge badge-mine lg")
-                    h1(item.item_name, cls="detail-title")
+                    with div(cls="vt-title", style=vt_name("item", item.id, "title")):
+                        h1(item.item_name, cls="detail-title")
                     with p(cls="item-category"):
                         icon(item.category_info["icon"])
                         span(item.category_info["name"])
@@ -256,7 +258,7 @@ def lost_detail_page(report, whatsapp_url):
             span("Back to Lost Reports")
 
         with article(cls="detail" + (" is-returned" if report.is_recovered else "")):
-            with div(cls="glass detail-photo"):
+            with div(cls="glass detail-photo", style=vt_name("lost", report.id, "photo")):
                 item_photo(report, "lg")
                 if not report.image_filename:
                     span("No photo was added", cls="small")
@@ -269,7 +271,8 @@ def lost_detail_page(report, whatsapp_url):
                             span("Still searching", cls="badge badge-lost lg")
                         if is_owner:
                             span("Your report", cls="badge badge-mine lg")
-                    h1(report.item_name, cls="detail-title")
+                    with div(cls="vt-title", style=vt_name("lost", report.id, "title")):
+                        h1(report.item_name, cls="detail-title")
                     with p(cls="item-category"):
                         icon(report.category_info["icon"])
                         span(report.category_info["name"])

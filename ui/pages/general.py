@@ -2,40 +2,56 @@
 ui/pages/general.py - Home, category picker, error pages and the
 "Are you sure?" confirmation page.
 """
-from dominate.tags import (a, button, div, form, h1, h2, input_, p, section,
-                           span, strong)
+from dominate.tags import (a, button, div, form, h1, h2, h3, input_, li, ol, p,
+                           section, span, strong)
 from flask import url_for
 from flask_login import current_user
 
 from config import CATEGORIES
-from ui.components import (button_link, empty_state, hidden_tag, icon,
-                           icon_tile, item_card)
+from ui.components import (button_link, count_up, empty_state, hidden_tag,
+                           icon, icon_tile, item_card, reveal_words)
 from ui.layout import page
 
 
 # ---------------------------------------------------------------------------
 # Home
 # ---------------------------------------------------------------------------
+HOW_STEPS = [
+    ("circle-help", "Lost something?", "Don't panic. Most things left on campus get handed in."),
+    ("search", "Search or report", "Browse what students have found, or report what you lost."),
+    ("message-circle", "Contact the finder", "Log in to see their name and number, then call or WhatsApp."),
+    ("circle-check-big", "Marked returned", "The finder marks it returned, and the count goes up for everyone."),
+]
+
+
 def home_page(recent_items, stats):
-    # Lighter overlay on the home page so the yellow sign shows through
     doc, main = page(body_class="home")
     with main:
         with section(cls="hero"):
-            h1("VLF", cls="hero-logo")
-            # A soft dark glass panel behind the white text keeps it readable
-            with div(cls="hero-text"):
-                p("Vishwakarma Lost & Found", cls="hero-subtitle")
-                p("Lost something on campus? Found something that isn't yours? "
-                  "You're in the right place.", cls="hero-tagline")
-            with div(cls="stats"):
-                with span(cls="glass stat-pill"):
-                    icon("package")
-                    span("Items found: ")
-                    strong(str(stats["found"]), cls="stat-found")
-                with span(cls="glass stat-pill"):
-                    icon("circle-check")
-                    span("Items returned: ")
-                    strong(str(stats["returned"]), cls="stat-returned")
+            # Tilt-shift lens: blurred bands at the top and bottom of the hero,
+            # a sharp band in the middle (pure CSS, see EFFECTS in ui/styles.py)
+            with div(cls="tilt-shift", aria_hidden="true"):
+                span(cls="ts-layer ts-top-soft")
+                span(cls="ts-layer ts-top")
+                span(cls="ts-layer ts-bottom-soft")
+                span(cls="ts-layer ts-bottom")
+            with div(cls="hero-inner"):
+                p("Campus lost & found · Vishwakarma", cls="caption-row hero-kicker")
+                h1("VLF", cls="hero-logo")
+                # A dark glass panel behind the white text keeps it readable
+                with div(cls="hero-text"):
+                    p("Vishwakarma Lost & Found", cls="hero-subtitle")
+                    p("Lost something on campus? Found something that isn't yours? "
+                      "You're in the right place.", cls="hero-tagline")
+                with div(cls="stats"):
+                    with span(cls="glass stat-pill"):
+                        icon("package")
+                        span("Items found: ")
+                        count_up(strong(str(stats["found"]), cls="stat-found"), stats["found"])
+                    with span(cls="glass stat-pill"):
+                        icon("circle-check")
+                        span("Items returned: ")
+                        count_up(strong(str(stats["returned"]), cls="stat-returned"), stats["returned"])
 
         with section(cls="option-grid"):
             for href, tile, title, sub in [
@@ -51,12 +67,31 @@ def home_page(recent_items, stats):
                         span(sub, cls="option-sub")
                     icon("arrow-right", "arrow")
 
+        with section(cls="section how"):
+            with div(cls="section-head"):
+                span("01", cls="sec-index")
+                reveal_words(h2, "How VLF works")
+            # Cards stick and stack on top of each other as you scroll
+            with ol(cls="how-steps", style=f"--n:{len(HOW_STEPS)}"):
+                for number, (tile, title, text_) in enumerate(HOW_STEPS, start=1):
+                    with li(cls="how-step", style=f"--i:{number}"):
+                        with div(cls="glass how-card"):
+                            span(f"{number:02d}", cls="how-num", aria_hidden="true")
+                            with div(cls="how-text"):
+                                with h3(cls="how-title"):
+                                    icon(tile, "ico-yellow")
+                                    span(f"{number}. {title}")
+                                p(text_)
+
         with section(cls="section"):
             with div(cls="section-head"):
-                h2("Recently Found")
+                span("02", cls="sec-index")
+                reveal_words(h2, "Recently Found")
                 button_link(url_for("browse"), "See all", cls="btn btn-glass btn-sm", arrow=True)
             if recent_items:
-                with div(cls="recent-strip"):
+                # Horizontal scroll-snap carousel with soft faded edges
+                with div(cls="recent-strip", tabindex="0", role="region",
+                         aria_label="Recently found items"):
                     for item in recent_items:
                         item_card(item)
             else:
@@ -79,10 +114,10 @@ def categories_page(mode):
                 icon("chevron-left")
                 span("Back")
             if lost:
-                h1("What did you lose?")
+                reveal_words(h1, "What did you lose?")
                 p("Pick a category to see items students have found.")
             else:
-                h1("What did you find?")
+                reveal_words(h1, "What did you find?")
                 p("Pick a category, then fill in a few details. Takes under a minute!")
 
         with div(cls="category-grid"):

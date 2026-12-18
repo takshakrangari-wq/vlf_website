@@ -246,6 +246,27 @@ from [lucide.dev](https://lucide.dev/icons) into that dictionary.
 
 ## 7. Design
 
+**Style: Swiss Motion Graphics** (main look) with a **Tilt-Shift Miniature**
+hero. The design follows the ideas in two style guides from
+[Lemo-Opuscar](https://github.com/lemomo-ai/lemo-opuscar) by Lemomo
+(LemoLab), adapted for a website.
+
+- **Swiss rules we use:**
+  - **One signal colour:** Signal Yellow (`#FFD400`) is the only colour. Everything else is ink, paper and greys, so the yellow thing is always what to look at.
+  - **One typeface:** Archivo (OFL), flush-left, with tight letter-spacing.
+  - **Layout:** a giant "VLF" numeral-style logo. Section heads have a small yellow index (`01`, `02`) and a 1px rule above.
+  - **Shapes:** near-square corners, no glows.
+  - **Motion:** one easing curve, `cubic-bezier(.7, 0, .2, 1)`, with no bounce. Headings rise out of a clip box word by word, and yellow buttons get an ink "wipe" on hover.
+- **Tilt-shift rules we use:** the home page's top section is sharp in a
+  middle band and blurred, slightly more saturated, at the top and bottom
+  edges. That makes the photo look like a miniature model.
+- **What we changed on purpose:** Swiss design is flat paper with no
+  gradients, shadows or blur. We **kept the photo background and the glass
+  cards** because the tilt-shift blur needs the photo, and the glass is part of
+  VLF's look. The cleaner choice was to make the glass flatter instead: darker
+  tint, hairline borders and no glow. The yellow logo keeps a soft dark shadow
+  so it stays readable over the yellow sign.
+
 - **Background:** `static/img/background.jpg` is drawn in a fixed layer
   (`body::before`) with a dark gradient on top (`body::after`), so text stays
   readable. The home page uses a lighter overlay so the yellow sign shows through.
@@ -272,37 +293,52 @@ variables such as `--yellow`):
 
 | Variable | Colour | Used for |
 |----------|--------|----------|
-| `--yellow` | `#FFD400` Signal Yellow | main buttons, active tabs, icons, logo, focus rings |
+| `--yellow` | `#FFD400` Signal Yellow | **the one signal colour:** main buttons, active tabs, icons, logo, "NEW" badge |
 | `--yellow-deep` | `#E6B800` | button hover |
 | `--charcoal` | `#1A1A1A` | text on yellow, dark glass |
+| `--ink` | `#111111` | the hover "wipe" bar, text on paper |
+| `--paper` | `#F2F0EA` | form inputs, "Available" badge |
+| `--grey` | `#C9C8C3` | "Returned ✓" badge, finished sign-up step |
 | `--steel` | `#8A8F98` | muted icons, placeholders |
-| `--powder` | `#B0E0E6` | "Available" badge |
-| `--peach` | `#FFB38A` | "NEW" badge |
-| `--lavender` | `#F8F6FF` | form inputs |
-| `--green` | `#7BD389` | "Returned ✓" badge |
 
-## 8. Motion effects (CSS only, in `ui/styles.py`)
+## 8. Motion and 3D effects (CSS only, in `ui/styles.py`)
 
-No JavaScript and no libraries. Hover effects replace the old cursor effects,
-and **CSS scroll-driven animations** (`animation-timeline`) replace the old
-scroll script. Everything animates only `transform`/`translate`/`opacity`, so it
-stays smooth on phones.
+No JavaScript and no libraries. The new effects are written as **Python dicts**
+(`SWISS`, `EFFECTS_STATIC`, `EFFECTS_MOTION`, `PHONE`, `REDUCED_MOTION`) and
+turned into CSS by `css()`. They use **CSS scroll-driven animations**
+(`animation-timeline: view()` / `scroll()`) and only animate `transform`,
+`opacity` and `filter`.
 
-| Effect | How |
-|--------|-----|
-| Cards lift with a yellow glow, photos zoom slightly | `:hover` |
-| A light sweeps across yellow buttons | `:hover` + gradient |
-| Icon tiles lift and tilt | `:hover` |
-| Logo letters settle in on the home page | `@keyframes` on load |
-| Scroll progress bar (thin yellow line at the top) | `animation-timeline: scroll(root)` |
-| Background photo moves slower than the page (parallax) | `scroll(root)` |
-| Navbar gets more solid + logo shrinks after scrolling | `scroll(root)` + `animation-range` |
-| Back-to-top button fades in | `scroll(root)` (it's a plain `#top` link) |
-| Cards fade + slide in as they scroll into view | `animation-timeline: view()` |
+| Effect | Where | How |
+|--------|-------|-----|
+| **3D card entrance:** cards start tilted back (`perspective(900px) rotateX(25deg) translateZ(-80px)`, invisible) and flatten | item cards, category tiles, stat cards, home options | `view()`, flat once the card is fully on screen |
+| **Depth exit:** cards move back, blur slightly and fade as they leave the top | same | `view()` exit range |
+| **Hero zoom:** the giant VLF goes from 1.15 to 1; the photo moves slower than the page | home | `scroll(root)` |
+| **Stacking cards:** the 4 "How VLF works" steps stick and stack in 3D | home (tablet and up) | `position: sticky` + a named `view-timeline` |
+| **Isometric stats:** the counters sit on small 3D blocks | profile | CSS 3D transforms |
+| **Progressive edge blur:** glass strips at the top (under the navbar) and bottom of the screen | every page | `backdrop-filter` + `mask-image`, only while scrolling |
+| **Tilt-shift hero:** sharp middle band, blurred top and bottom edges | home | layered `backdrop-filter` + masks |
+| **Carousel with soft edges:** "Recently Found" scroll-snaps; left and right edges fade; cards swing in | home | `scroll-snap` + `mask-image` + `view(inline)` |
+| **Page transitions:** the card's photo and title morph into the item page | browse → item | `@view-transition` + `view-transition-name` |
+| **Text reveal:** headings slide up word by word | section and page headings | `view()` per word |
+| **Count-up:** numbers roll up like an odometer | home stats, profile | digit columns moved with `transform` |
+| **Scroll progress bar** | every page | `scroll(root)` |
 
-Browsers without scroll-driven animations (older Safari/Firefox) simply show
-everything without those animations. With **"reduce motion"** turned on,
-all animations and transitions are switched off.
+**Rules:**
+- **Browser support:** every scroll effect is inside `@supports (animation-timeline: view())`. Browsers without it show the normal page, with nothing hidden. The real numbers stay in the page under the count-up.
+- **Reduce motion:** with "reduce motion" turned on, all animations, transitions, page transitions and edge blur are switched off.
+- **Phones (≤ 600px):** smaller 3D angles, blur no stronger than 8px, and the "How VLF works" steps are a normal list.
+- **Readability:** text is never blurred at rest. The edge blur only appears while scrolling, and the bottom strip fades out at the end of the page.
+- **Page transitions** need Chrome/Edge 126+ or Safari 18.2+. Other browsers just change page normally.
+
+### Credits
+
+Design inspired by Lemo-Opuscar by Lemomo (LemoLab),
+<https://github.com/lemomo-ai/lemo-opuscar>. We used the ideas in its
+"Swiss Motion Graphics" and "Tilt-Shift Miniature" style guides (licensed
+[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)). We adapted
+them from video to a website and changed them as described in section 7. No
+text, code or images from Lemo-Opuscar are included in VLF.
 
 ## 9. Tests
 
@@ -320,5 +356,6 @@ The tests in `tests/` cover:
 - profile counts from 0, edit profile with the new branches, branch migration, 404
 - CSRF, production settings
 - that the project has no `.html`, `.css` or `.js` files and no page contains JavaScript
+- that the effects are inside `@supports` and turned off by "reduce motion", the view-transition rule and names, the 3D and phone rules, and the new home page sections
 
 Every test uses its own temporary database, so your `vlf.db` is never touched.

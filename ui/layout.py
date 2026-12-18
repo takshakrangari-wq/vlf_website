@@ -40,7 +40,7 @@ def page(title=None, body_class=""):
         link(rel="preconnect", href="https://fonts.googleapis.com")
         link(rel="preconnect", href="https://fonts.gstatic.com", crossorigin="")
         link(rel="stylesheet",
-             href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap")
+             href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&display=swap")
         link(rel="stylesheet", href=url_for("stylesheet", v=STYLESHEET_VERSION))
 
     if body_class:
@@ -56,6 +56,7 @@ def page(title=None, body_class=""):
         _footer()
         with a(href="#top", cls="to-top", aria_label="Back to top"):
             icon("arrow-up")
+        _edge_blur()
     return doc, content
 
 
@@ -103,6 +104,17 @@ def _navbar():
                            cls=cls("active" if endpoint in ACCOUNT_PAGES else "")):
                         icon("log-in")
                         span("Login")
+
+
+def _edge_blur():
+    """Fixed glass strips at the top and bottom of the screen. Each has three
+    layers with more blur towards the edge, faded with mask-image, so content
+    softly blurs as it scrolls under the navbar and off the bottom
+    (the tilt-shift look). Pure CSS: see EFFECTS in ui/styles.py."""
+    for side in ("top", "bottom"):
+        with div(cls=f"edge-blur edge-{side}", aria_hidden="true"):
+            for strength in ("1", "2", "3"):
+                span(cls=f"eb eb-{strength}")
 
 
 def _toasts():

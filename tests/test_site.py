@@ -99,3 +99,55 @@ def test_app_module_has_top_level_app_and_absolute_paths():
     assert app_module.app is not None
     assert os.path.isabs(config.UPLOAD_FOLDER)
     assert os.path.isabs(config.BASE_DIR)
+
+
+# ---------------------------------------------------------------------------
+# Swiss Motion + Tilt-Shift effects (all CSS from ui/styles.py)
+# ---------------------------------------------------------------------------
+def test_scroll_effects_are_behind_supports_and_reduced_motion(client):
+    css = client.get("/styles.css").get_data(as_text=True)
+    assert "@supports (animation-timeline: view())" in css
+    # every view()/scroll() timeline sits after (= inside) the @supports blocks
+    first_supports = css.index("@supports (animation-timeline:")
+    for timeline in ["animation-timeline: view()", "animation-timeline: view(inline)",
+                     "animation-timeline: scroll(root)", "animation-timeline: --how"]:
+        assert timeline in css, timeline
+        assert css.index(timeline) > first_supports, timeline
+    assert "@media (prefers-reduced-motion: no-preference)" in css
+    reduced = css[css.index("@media (prefers-reduced-motion: reduce)"):]
+    assert "animation: none !important" in reduced and "transition: none !important" in reduced
+    assert "navigation: none" in css            # no page transitions with reduced motion
+
+
+def test_view_transition_rule_and_names(client, app):
+    css = client.get("/styles.css").get_data(as_text=True)
+    assert "@view-transition {\n  navigation: auto;\n}" in css
+    uid = make_user(app)
+    item_id = add_found(app, uid, "Blue umbrella")
+    browse = html(client.get("/browse"))
+    detail = html(client.get(f"/item/{item_id}"))
+    for part in ["photo", "title"]:
+        name = f"view-transition-name: item-{item_id}-{part}"
+        assert name in browse and name in detail        # the card morphs into the page
+    assert browse.count(f"item-{item_id}-photo") == 1   # names must be unique on a page
+
+
+def test_3d_and_phone_rules(client):
+    css = client.get("/styles.css").get_data(as_text=True)
+    assert "perspective(900px) rotateX(var(--tilt)) translateZ(var(--depth))" in css
+    assert "--tilt: 25deg" in css and "--depth: -80px" in css
+    phone = css[css.index("@media (max-width: 600px)"):]
+    assert "--tilt: 12deg" in phone and "--ts-blur: 8px" in phone
+    assert "@media (min-width: 601px)" in css            # stacking cards only above phone size
+    assert "position: sticky" in css[css.index("@media (min-width: 601px)"):]
+    assert "mask-image: linear-gradient(to right, transparent 0" in css   # carousel soft edges
+    assert "<script" not in css
+
+
+def test_home_has_new_sections_and_real_numbers(client):
+    page = html(client.get("/"))
+    assert 'class="tilt-shift"' in page and 'class="how-steps"' in page
+    assert page.count('class="how-step"') == 4
+    assert 'class="edge-blur edge-top"' in page and 'class="edge-blur edge-bottom"' in page
+    assert '<strong class="stat-found">0</strong>' in page      # the real number stays in the page
+    assert "<script" not in page
