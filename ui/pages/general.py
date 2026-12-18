@@ -11,6 +11,7 @@ from config import CATEGORIES
 from ui.components import (button_link, count_up, empty_state, hidden_tag,
                            icon, icon_tile, item_card, reveal_words)
 from ui.layout import page
+from ui.stickmen import catching, falling, floating, searching, shrug
 
 
 # ---------------------------------------------------------------------------
@@ -35,7 +36,16 @@ def home_page(recent_items, stats):
                 span(cls="ts-layer ts-top")
                 span(cls="ts-layer ts-bottom-soft")
                 span(cls="ts-layer ts-bottom")
+            # Space layers: a soft glow pulsing over the galaxy's bright centre
+            # and a thin orbit ring turning slowly in 3D behind the title
+            with div(cls="space-deco", aria_hidden="true"):
+                span(cls="hero-glow")
+                span(cls="orbit-ring")
+                span(cls="orbit-ring orbit-ring-2")
             with div(cls="hero-inner"):
+                # The astronaut stickman floats next to the big VLF
+                with div(cls="hero-art"):
+                    floating(300)
                 p("Campus lost & found · Vishwakarma", cls="caption-row hero-kicker")
                 h1("VLF", cls="hero-logo")
                 # A dark glass panel behind the white text keeps it readable
@@ -54,14 +64,15 @@ def home_page(recent_items, stats):
                         count_up(strong(str(stats["returned"]), cls="stat-returned"), stats["returned"])
 
         with section(cls="option-grid"):
-            for href, tile, title, sub in [
-                (url_for("choose_category", mode="lost"), "search",
+            for href, figure, title, sub in [
+                (url_for("choose_category", mode="lost"), searching,
                  "Find My Lost Item", "Browse items other students have found"),
-                (url_for("choose_category", mode="found"), "package-plus",
+                (url_for("choose_category", mode="found"), catching,
                  "Upload a Found Item", "Help a classmate get their things back"),
             ]:
                 with a(href=href, cls="glass option-card hover-lift reveal"):
-                    icon_tile(tile, "lg")
+                    with span(cls="sm-wrap sm-option"):
+                        figure(104)
                     with span(cls="option-text"):
                         span(title, cls="option-title")
                         span(sub, cls="option-sub")
@@ -79,7 +90,7 @@ def home_page(recent_items, stats):
                             span(f"{number:02d}", cls="how-num", aria_hidden="true")
                             with div(cls="how-text"):
                                 with h3(cls="how-title"):
-                                    icon(tile, "ico-yellow")
+                                    icon(tile, "ico-lavender")
                                     span(f"{number}. {title}")
                                 p(text_)
 
@@ -95,7 +106,7 @@ def home_page(recent_items, stats):
                     for item in recent_items:
                         item_card(item)
             else:
-                empty_state("sparkles", "No items found yet. Be the first to help someone! 💛",
+                empty_state("No items found yet. Be the first to help someone! 💛",
                             button_link(url_for("choose_category", mode="found"),
                                         "Upload a Found Item", "package-plus",
                                         cls="btn btn-primary mt-sm"))
@@ -147,11 +158,14 @@ def error_page(code, title, message):
     doc, main = page(title)
     with main:
         with section(cls="card error-card"):
+            # 404: a stickman tumbling into a black hole; other errors: a shrug
+            with div(cls="sm-wrap sm-error"):
+                (falling if code == 404 else shrug)(200 if code == 404 else 140)
             div(str(code), cls="error-code")
             h1(title)
             p(message)
             with div(cls="btn-row"):
-                button_link(url_for("index"), "Go to Home", "house", cls="btn btn-primary btn-lg")
+                button_link(url_for("index"), "Back to Earth (Home)", "house", cls="btn btn-primary btn-lg")
                 button_link(url_for("browse"), "Browse found items", "search", cls="btn btn-glass btn-lg")
     return doc.render()
 

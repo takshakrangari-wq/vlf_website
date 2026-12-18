@@ -13,6 +13,7 @@ from dominate.util import raw, text
 from flask import current_app, url_for
 
 from ui.icons import svg
+from ui.stickmen import shrug
 
 
 def icon(name, cls=""):
@@ -216,12 +217,18 @@ def button_link(href, text_, icon_name=None, cls="btn btn-primary", arrow=False,
     return link
 
 
-def empty_state(icon_name, message, *extra):
-    """Glass box shown when a list is empty."""
+QUIET_UNIVERSE = "Nothing here yet... the universe is quiet today."
+
+
+def empty_state(message, *extra):
+    """Glass box shown when a list is empty: a stickman shrugging on a tiny
+    planet, the message, and a friendly space line."""
     box = div(cls="glass empty-state reveal")
     with box:
-        icon_tile(icon_name, round_=True)
+        with div(cls="sm-wrap sm-empty"):
+            shrug(130)
         p(strong(message))
+        p(QUIET_UNIVERSE, cls="small muted")
     # Added outside the `with` block on purpose: dominate then knows these
     # elements belong to the box and doesn't also add them to the page.
     for element in extra:

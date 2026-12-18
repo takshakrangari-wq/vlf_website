@@ -16,6 +16,7 @@ from ui.components import (button_link, empty_state, field, hidden_tag, icon,
                            nice_date, photo_picker, readonly_box,
                            reveal_words, switch, vt_name)
 from ui.layout import page
+from ui.stickmen import celebrate, handover
 
 
 # ---------------------------------------------------------------------------
@@ -118,8 +119,7 @@ def browse_page(*, tab, pagination, category, filters, q, show_closed, date_from
             extra.append(button_link(
                 url_for("report_lost", category=category["slug"] if category else None),
                 "Can't find it? Report your lost item", cls="btn btn-primary btn-lg mt-sm", arrow=True))
-            empty_state("search-x",
-                        "No lost reports here yet." if lost else "No items found yet, check back soon!",
+            empty_state("No lost reports here yet." if lost else "No items found yet, check back soon!",
                         *extra)
     return doc.render()
 
@@ -176,6 +176,9 @@ def _contact_panel(heading, person, *, show_buttons, whatsapp_url, tip, closed_t
                                 target="_blank", rel="noopener")
                 p(tip, cls="small")
             elif closed_text:
+                # Item went home: one stickman hands it to the other
+                with div(cls="sm-wrap sm-handover"):
+                    handover(200)
                 p(closed_text, cls="small mt-sm")
         else:
             with div(cls="locked-box"):
@@ -240,6 +243,8 @@ def item_detail_page(item, whatsapp_url):
         if is_owner:
             with section(cls="card owner-card", id="return"):
                 if item.is_returned:
+                    with div(cls="sm-wrap sm-celebrate"):
+                        celebrate(110)
                     h2("Returned ✓")
                     p(f"You marked this as returned on {nice_date(item.returned_at)}. Thank you for helping!")
                 else:
@@ -295,6 +300,8 @@ def lost_detail_page(report, whatsapp_url):
         if is_owner:
             with section(cls="card owner-card", id="recover"):
                 if report.is_recovered:
+                    with div(cls="sm-wrap sm-celebrate"):
+                        celebrate(110)
                     h2("Recovered ✓")
                     p(f"You got this back on {nice_date(report.recovered_at)}. Glad it worked out!")
                 else:

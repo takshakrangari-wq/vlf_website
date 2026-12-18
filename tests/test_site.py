@@ -38,8 +38,8 @@ def test_stylesheet_is_served_from_python(client):
     response = client.get("/styles.css")
     assert response.status_code == 200 and response.mimetype == "text/css"
     css = response.get_data(as_text=True)
-    assert "--yellow: #FFD400" in css
-    assert "/static/img/background.jpg" in css
+    assert "--violet: #7B6CF6" in css and "--space: #05060F" in css   # Lost in Space palette
+    assert "/static/img/space.jpg" in css and "rgba(5, 6, 15, 0.55)" in css
     assert "animation-timeline: scroll(root)" in css        # scroll-driven motion
     assert "prefers-reduced-motion" in css
     page = html(client.get("/"))
@@ -66,7 +66,8 @@ def test_404_page(client):
     response = client.get("/no/such/page")
     assert response.status_code == 404
     page = html(response)
-    assert '<div class="error-code">404</div>' in page and "Go to Home" in page
+    assert '<div class="error-code">404</div>' in page and "Back to Earth (Home)" in page
+    assert "This page got lost in space too." in page
 
 
 def test_csrf_protects_forms(app):
@@ -151,3 +152,83 @@ def test_home_has_new_sections_and_real_numbers(client):
     assert 'class="edge-blur edge-top"' in page and 'class="edge-blur edge-bottom"' in page
     assert '<strong class="stat-found">0</strong>' in page      # the real number stays in the page
     assert "<script" not in page
+
+
+# ---------------------------------------------------------------------------
+# "Lost in Space" theme
+# ---------------------------------------------------------------------------
+def test_every_stickman_returns_valid_svg():
+    import xml.etree.ElementTree as ET
+    from ui import stickmen
+    names = ["floating", "searching", "catching", "handover", "shrug", "falling", "door", "celebrate"]
+    assert [f.__name__ for f in stickmen.ALL_POSES] == names
+    for function in stickmen.ALL_POSES:
+        svg = str(function(120))
+        root = ET.fromstring(svg)                     # well-formed XML
+        assert root.tag == "{http://www.w3.org/2000/svg}svg", function.__name__
+        assert root.get("aria-hidden") == "true" and root.get("width") == "120"
+        assert f"stickman {function.__name__}" in root.get("class")
+        assert 'stroke-linecap="round"' in svg and "#F2EEFF" in svg
+
+
+def test_404_page_has_falling_stickman(client):
+    page = html(client.get("/no/such/page"))
+    assert 'class="stickman falling"' in page and 'class="sm-fall"' in page
+
+
+def test_empty_states_have_shrug_stickman(client, app):
+    home = html(client.get("/"))
+    browse = html(client.get("/browse?q=zzzz"))
+    make_user(app)
+    login(client)
+    profile = html(client.get("/profile"))
+    for page in (home, browse, profile):
+        assert 'class="stickman shrug"' in page
+        assert "Nothing here yet... the universe is quiet today." in page
+
+
+def test_stickmen_on_home_and_login(client):
+    home = html(client.get("/"))
+    for pose in ("floating", "searching", "catching"):
+        assert f'class="stickman {pose}"' in home, pose
+    assert 'class="orbit-ring"' in home and 'class="hero-glow"' in home
+    for url in ("/login", "/register"):
+        assert 'class="stickman door"' in html(client.get(url)), url
+
+
+def test_returned_item_shows_handover_and_celebrate(client, app):
+    uid = make_user(app)
+    item_id = add_found(app, uid)
+    login(client)
+    client.post(f"/item/{item_id}/return")
+    page = html(client.get(f"/item/{item_id}"))
+    assert "Returned ✓" in page and 'class="stickman celebrate"' in page
+
+
+def test_starfield_is_seeded_and_reduced_motion_stops_it(client):
+    from ui import styles
+    css = client.get("/styles.css").get_data(as_text=True)
+    page = html(client.get("/"))
+    for layer in ("sm-a", "sm-b", "md", "lg"):
+        assert f'class="stars stars-{layer}"' in page
+    # Same seed -> exactly the same sky every time the stylesheet is built
+    assert styles.build_stylesheet() == css
+    assert css.count("vw ") >= 300
+    # Animations only without "reduce motion", and a global off switch
+    assert "@media (prefers-reduced-motion: no-preference)" in css
+    assert "@media (prefers-reduced-motion: reduce)" in css
+    assert "animation: none !important" in css
+    for name in ("sm-bob", "sm-fall", "twinkle", "warp", "orbit", "streak"):
+        assert f"@keyframes {name}" in css, name
+    # The scroll effects are inside @supports
+    assert css.index("@supports (animation-timeline: view())") < css.index("@keyframes warp")
+    # Phones: fewer stars
+    assert re.search(r"@media \(max-width: 600px\) \{\s*\.stars-sm-b \{\s*display: none;", css)
+
+
+def test_no_script_anywhere(client, app):
+    uid = make_user(app)
+    item_id = add_found(app, uid)
+    login(client)
+    for url in PUBLIC_PAGES + ["/profile", f"/item/{item_id}", "/browse?q=zzzz", "/styles.css"]:
+        assert "<script" not in client.get(url).get_data(as_text=True).lower(), url

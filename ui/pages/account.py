@@ -12,15 +12,18 @@ from ui.components import (button_link, count_up, empty_state, field,
                            hidden_tag, icon, icon_tile, iso_block, nice_date,
                            photo_exists, readonly_box)
 from ui.layout import page
+from ui.stickmen import door
 
 
 def _auth_card(wide=False):
     return div(cls="card auth-card wide" if wide else "card auth-card")
 
 
-def _auth_head(tile, title, *lines):
+def _auth_head(title, *lines):
     with div(cls="auth-head"):
-        icon_tile(tile, round_=True)
+        # A stickman astronaut waving next to a space-station door
+        with div(cls="sm-wrap sm-door"):
+            door(150)
         h1(title)
         for line in lines:
             p(line)
@@ -49,7 +52,7 @@ def register_email_page(form):
     with main:
         with section(cls="auth-wrap"):
             with _auth_card():
-                _auth_head("user-plus", "Create your VLF account",
+                _auth_head("Create your VLF account",
                            "Only college emails can join. We read your name and PRN from it.")
                 _steps(1)
                 with form_post():
@@ -73,7 +76,7 @@ def register_details_page(form, email, name_from_email, prn):
     with main:
         with section(cls="auth-wrap"):
             with _auth_card(wide=True):
-                _auth_head("user-plus", "Almost there!",
+                _auth_head("Almost there!",
                            "Your name, mobile, branch and division are shown to students "
                            "who need to contact you about an item.")
                 _steps(2)
@@ -114,7 +117,7 @@ def login_page(form):
     with main:
         with section(cls="auth-wrap"):
             with _auth_card():
-                _auth_head("log-in", "Welcome back",
+                _auth_head("Welcome back",
                            "Log in with your college email to upload items, report lost ones "
                            "and contact finders.")
                 with form_post():
@@ -136,7 +139,7 @@ def set_password_page(form):
     with main:
         with section(cls="auth-wrap"):
             with _auth_card():
-                _auth_head("key-round", "Set your own password",
+                _auth_head("Set your own password",
                            f"Hi {current_user.first_name}! Your PRN was only a starter password. "
                            "Choose your own one to start using VLF.")
                 with form_post():
@@ -194,23 +197,23 @@ def profile_page(tab, stats, found_items, lost_reports):
 
         with p(cls="glass progress-line"):
             if stats["returned"] == 1:
-                icon("party-popper", "ico-yellow")
+                icon("party-popper", "ico-lavender")
                 span("You've helped return ", strong("1 item"), " to its owner 🎉")
             elif stats["returned"] > 1:
-                icon("party-popper", "ico-yellow")
+                icon("party-popper", "ico-lavender")
                 span("You've helped return ", strong(f"{stats['returned']} items"), " to their owners 🎉")
             elif stats["found"] > 0:
-                icon("heart", "ico-yellow")
+                icon("heart", "ico-lavender")
                 span("Your found items are waiting for their owners. Thanks for being awesome!")
             else:
-                icon("sparkles", "ico-yellow")
+                icon("sparkles", "ico-lavender")
                 span("Found something on campus? ",
                      a("Upload it", href=url_for("choose_category", mode="found"), cls="link"),
                      " and help a classmate")
 
         if stats["found"] == 0 and stats["lost"] == 0:
             # Brand-new account: nothing found or lost yet
-            box = empty_state("sparkles", "You haven't found or lost anything yet")
+            box = empty_state("You haven't found or lost anything yet")
             with box:
                 p("When you do, everything you post will show up here.", cls="small")
                 with div(cls="btn-row center-row"):
@@ -246,7 +249,7 @@ def _thumb(record, url):
 
 def _my_found(items):
     if not items:
-        empty_state("package-plus", "You haven't uploaded any found items yet.",
+        empty_state("You haven't uploaded any found items yet.",
                     button_link(url_for("choose_category", mode="found"), "Upload a Found Item"))
         return
     with ul(cls="my-list"):
@@ -268,7 +271,7 @@ def _my_found(items):
 
 def _my_lost(reports):
     if not reports:
-        empty_state("search", "You haven't reported any lost items. Hope it stays that way!",
+        empty_state("You haven't reported any lost items. Hope it stays that way!",
                     button_link(url_for("report_lost"), "Report a Lost Item", cls="btn btn-glass"))
         return
     with ul(cls="my-list"):

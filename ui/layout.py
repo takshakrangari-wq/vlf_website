@@ -40,7 +40,7 @@ def page(title=None, body_class=""):
         link(rel="preconnect", href="https://fonts.googleapis.com")
         link(rel="preconnect", href="https://fonts.gstatic.com", crossorigin="")
         link(rel="stylesheet",
-             href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&display=swap")
+             href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap")
         link(rel="stylesheet", href=url_for("stylesheet", v=STYLESHEET_VERSION))
 
     if body_class:
@@ -49,6 +49,7 @@ def page(title=None, body_class=""):
 
     with doc.body:
         a("Skip to content", href="#content", cls="btn btn-primary skip-link")
+        _starfield()
         div(cls="scroll-progress", aria_hidden="true")   # filled by CSS as you scroll
         _navbar()
         _toasts()
@@ -104,6 +105,17 @@ def _navbar():
                            cls=cls("active" if endpoint in ACCOUNT_PAGES else "")):
                         icon("log-in")
                         span("Login")
+
+
+def _starfield():
+    """Three fixed layers of tiny stars (small/many, medium, large/few).
+    Each layer is one tiny element whose box-shadow list draws all its stars;
+    the positions come from Python's random module with a fixed seed (see
+    STARFIELD in ui/styles.py). The small layer is split in two so phones
+    can hide half of it."""
+    with div(cls="starfield", aria_hidden="true"):
+        for name in ("sm-a", "sm-b", "md", "lg"):
+            span(cls=f"stars stars-{name}")
 
 
 def _edge_blur():

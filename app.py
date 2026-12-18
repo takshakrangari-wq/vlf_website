@@ -609,8 +609,7 @@ def create_app(test_config=None):
     @app.errorhandler(404)
     def page_not_found(error):
         return general.error_page(404, "Page not found",
-                                  "We looked everywhere — even under the library desks — "
-                                  "but this page isn't here."), 404
+                                  "This page got lost in space too."), 404
 
     @app.errorhandler(413)
     def file_too_large(error):
